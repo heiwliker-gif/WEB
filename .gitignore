@@ -1,0 +1,8 @@
+node_modules/
+.env
+.env.*
+!.env.example
+techshop.sqlite
+techshop.sqlite-shm
+techshop.sqlite-wal
+*.log
