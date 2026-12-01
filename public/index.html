@@ -17,6 +17,7 @@
     .topbar .wrap { display:flex; justify-content:space-between; gap:16px; padding:8px 16px; flex-wrap:wrap; }
     .topbar .links { display:flex; gap:18px; flex-wrap:wrap; align-items:center; }
     .topbar a:hover { color:var(--main); }
+    .language-picker { background:#0b0b0b; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:5px 8px; }
     .auth { display:flex; gap:10px; align-items:center; }
     .auth button { background:none; border:none; font-size:13px; color:var(--main); font-weight:bold; }
     .auth button:hover { text-decoration:underline; }
@@ -174,6 +175,7 @@
     <div class="links">
       <a href="#">Магазины</a><a href="#">Доставка и оплата</a><a href="#">Рассрочка</a><a href="#">Помощь</a>
       <a href="#">📞 8 (778) 914-05-20</a>
+      <select class="language-picker" id="languagePicker" aria-label="Язык"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select>
       <span class="auth" id="authBar"></span>
     </div>
   </div>
@@ -239,7 +241,7 @@
   <section>
     <div class="promo">
       <div><h2>Узнавайте об акциях первыми</h2><p>Подпишитесь на рассылку и получите скидку 5% на первый заказ.</p></div>
-      <form onsubmit="event.preventDefault(); toast('Спасибо за подписку!'); this.reset()">
+      <form onsubmit="event.preventDefault(); subscribe(); this.reset()">
         <input type="email" placeholder="Ваш e-mail" required><button>Подписаться</button>
       </form>
     </div>
@@ -343,23 +345,122 @@
   const pic = p => p.photo ? imgTag(p.photo, p.type) : ICONS[p.type];
 
   const $ = s => document.querySelector(s);
-  const fmt = n => n.toLocaleString('ru-RU') + ' ₸';
+  const WORDS = {
+    '📍 Город:':['📍 Қала:','📍 City:'], 'Алматы':['Алматы','Almaty'],
+    'Магазины':['Дүкендер','Stores'], 'Доставка и оплата':['Жеткізу және төлем','Delivery and payment'],
+    'Рассрочка':['Бөліп төлеу','Installments'], 'Помощь':['Көмек','Help'], 'Язык':['Тіл','Language'],
+    'Каталог':['Каталог','Catalog'], 'Избранное':['Таңдаулылар','Favorites'], 'Корзина':['Себет','Cart'],
+    '🔥 Акции':['🔥 Акциялар','🔥 Deals'], 'Смартфоны':['Смартфондар','Smartphones'],
+    'Ноутбуки':['Ноутбуктер','Laptops'], 'Телевизоры':['Теледидарлар','TVs'],
+    'Бытовая техника':['Тұрмыстық техника','Home appliances'], 'Наушники':['Құлаққаптар','Headphones'], 'Игры':['Ойындар','Games'],
+    'Игры и консоли':['Ойындар мен консольдер','Games and consoles'],
+    'Новые смартфоны':['Жаңа смартфондар','New smartphones'],
+    'Флагманы этого сезона с выгодой до 20% и бесплатной доставкой.':['Осы маусымның флагман смартфондары — 20%-ға дейін жеңілдік және тегін жеткізу.','This season’s flagship phones with up to 20% off and free delivery.'],
+    'Смотреть':['Қарау','Explore'], 'Рассрочка 0-0-12':['0-0-12 бөліп төлеу','0-0-12 installments'],
+    'Покупайте технику сейчас, платите по частям без переплат.':['Техниканы қазір алып, артық төлемсіз бөліп төлеңіз.','Get your device now and pay in installments with no extra charges.'],
+    'Выбрать товар':['Тауарды таңдау','Shop now'], 'Ноутбуки для учёбы':['Оқуға арналған ноутбуктер','Laptops for school'],
+    'Лёгкие и мощные модели для студентов и школьников.':['Оқушылар мен студенттерге арналған жеңіл әрі қуатты модельдер.','Lightweight, powerful models for students.'],
+    'Подобрать':['Таңдау','Find yours'], 'Быстрая доставка':['Жылдам жеткізу','Fast delivery'],
+    'от 1 дня по городу':['Қала ішінде 1 күннен бастап','From 1 day in the city'],
+    'Рассрочка и кредит':['Бөліп төлеу және несие','Installments and credit'],
+    'без переплат до 12 мес.':['12 айға дейін артық төлемсіз','Up to 12 months, no extra charges'],
+    'Гарантия качества':['Сапа кепілдігі','Quality guarantee'], 'официальная гарантия':['Ресми кепілдік','Official warranty'],
+    'Возврат 14 дней':['14 күн ішінде қайтару','14-day returns'], 'без лишних вопросов':['Артық сұрақсыз','No hassle'],
+    'Популярные категории':['Танымал санаттар','Popular categories'], 'Хиты продаж':['Сұраныстағы тауарлар','Best sellers'],
+    'Показать все':['Барлығын көрсету','Show all'], 'Ничего не найдено':['Ештеңе табылмады','No products found'],
+    'Популярные бренды':['Танымал брендтер','Popular brands'],
+    'Узнавайте об акциях первыми':['Акциялар туралы бірінші болып біліңіз','Be first to hear about deals'],
+    'Подпишитесь на рассылку и получите скидку 5% на первый заказ.':['Жаңалықтарға жазылып, алғашқы тапсырысқа 5% жеңілдік алыңыз.','Subscribe and get 5% off your first order.'],
+    'Ваш e-mail':['Электрондық поштаңыз','Your email'], 'Подписаться':['Жазылу','Subscribe'],
+    'Спасибо за подписку!':['Жазылғаныңызға рақмет!','Thanks for subscribing!'],
+    'Учебный пример интернет-магазина электроники. Названия брендов принадлежат их владельцам; цены и наличие условные.':['Электроника дүкенінің оқу жобасы. Бренд атаулары иелеріне тиесілі; бағалар мен тауардың болуы шартты.','Educational electronics store demo. Brand names belong to their owners; prices and availability are illustrative.'],
+    'Покупателям':['Сатып алушыларға','Customers'], 'Как сделать заказ':['Тапсырысты қалай беру керек','How to order'],
+    'Доставка':['Жеткізу','Shipping'], 'Оплата и рассрочка':['Төлем және бөліп төлеу','Payment and installments'],
+    'Возврат':['Қайтару','Returns'], 'Компания':['Компания','Company'], 'О нас':['Біз туралы','About us'],
+    'Вакансии':['Бос жұмыс орындары','Careers'], 'Контакты':['Байланыс','Contact'],
+    'Ежедневно 09:00–21:00':['Күн сайын 09:00–21:00','Daily 09:00–21:00'],
+    '© 2026 TechShop. Учебный проект.':['© 2026 TechShop. Оқу жобасы.','© 2026 TechShop. Student project.'],
+    'Итого:':['Барлығы:','Total:'], 'Оформить заказ':['Тапсырысты рәсімдеу','Checkout'],
+    'Регистрация':['Тіркелу','Sign up'], 'Вход':['Кіру','Log in'],
+    'Вход в аккаунт':['Аккаунтқа кіру','Sign in'],
+    'Чтобы войти на сайт, зарегистрируйтесь или войдите в аккаунт.':['Сайтқа кіру үшін тіркеліңіз немесе аккаунтыңызға кіріңіз.','Sign up or log in to continue.'],
+    'Имя':['Аты','Name'], 'Телефон или e-mail':['Телефон немесе e-mail','Phone or email'],
+    'Пароль':['Құпиясөз','Password'], 'Повторите пароль':['Құпиясөзді қайталаңыз','Repeat password'],
+    'Выйти':['Шығу','Log out'], 'Управление товарами':['Тауарларды басқару','Manage products'],
+    'Добавить в корзину':['Себетке қосу','Add to cart'], 'Товар добавлен в корзину':['Тауар себетке қосылды','Added to cart'],
+    'Корзина пуста':['Себет бос','Your cart is empty'], 'Заказ оформлен! Мы скоро свяжемся с вами.':['Тапсырыс қабылданды! Жақында хабарласамыз.','Order placed! We will contact you soon.'],
+    'Введите корректный номер телефона или e-mail':['Телефон нөмірін немесе e-mail мекенжайын дұрыс енгізіңіз','Enter a valid phone number or email'],
+    'Введите имя':['Атыңызды енгізіңіз','Enter your name'], 'Пароль должен быть не короче 6 символов':['Құпиясөз кемінде 6 таңбадан тұруы керек','Password must be at least 6 characters'],
+    'Пароли не совпадают':['Құпиясөздер сәйкес келмейді','Passwords do not match'],
+    'Заполните все поля (пароль от 6 символов)':['Барлық өрісті толтырыңыз (құпиясөз кемінде 6 таңба)','Complete all fields (password must be at least 6 characters)'],
+    'Этот номер/e-mail уже зарегистрирован':['Бұл нөмір/e-mail тіркелген','This phone/email is already registered'],
+    'Неверный номер/e-mail или пароль':['Нөмір/e-mail немесе құпиясөз қате','Incorrect phone/email or password'],
+    'Нет связи с сервером (запущен ли node server.js?)':['Серверге қосылу мүмкін емес (node server.js іске қосылды ма?)','Cannot connect to the server (is node server.js running?)'],
+    'Ошибка сервера':['Сервер қатесі','Server error'],
+    'Регистрация прошла успешно':['Тіркелу сәтті аяқталды','Registration successful'],
+    'С возвращением':['Қайта қош келдіңіз','Welcome back'],
+    'Не удалось загрузить каталог':['Каталогты жүктеу мүмкін болмады','Could not load the catalog'],
+    'Поиск по товарам: смартфоны, ноутбуки, телевизоры...':['Тауарларды іздеу: смартфондар, ноутбуктер, теледидарлар...','Search products: smartphones, laptops, TVs...'],
+    'Результаты':['Нәтижелер','Results'], 'мес.':['ай','mo.'], 'от':['бастап','from'],
+    'отзывов':['пікір','reviews'], 'отзыв':['пікір','review'], 'отзыва':['пікір','reviews'],
+    'Зарегистрируйтесь, чтобы управлять товарами.':['Тауарларды басқару үшін тіркеліңіз.','Sign in to manage products.']
+  };
+  const LANGUAGE_NAMES = { ru:'ru-RU', kk:'kk-KZ', en:'en-US' };
+  let currentLanguage = ['ru','kk','en'].includes(localStorage.getItem('ts_lang')) ? localStorage.getItem('ts_lang') : 'ru';
+  const t = source => currentLanguage === 'ru' ? source : (WORDS[source]?.[currentLanguage === 'kk' ? 0 : 1] || source);
+  const originalTextNodes = new WeakMap();
+  function applyLanguage() {
+    document.documentElement.lang = currentLanguage;
+    document.title = currentLanguage === 'en' ? 'TechShop — electronics and home appliances' : currentLanguage === 'kk' ? 'TechShop — электроника және тұрмыстық техника дүкені' : 'TechShop — магазин электроники и бытовой техники';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement?.closest('script,style')) continue;
+      if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
+      const original = originalTextNodes.get(node), trimmed = original.trim();
+      if (!trimmed) continue;
+      const start = original.indexOf(trimmed), end = start + trimmed.length;
+      node.nodeValue = original.slice(0, start) + t(trimmed) + original.slice(end);
+    }
+    $('#languagePicker').value = currentLanguage;
+    $('#languagePicker').setAttribute('aria-label', t('Язык'));
+    $('#q').placeholder = t('Поиск по товарам: смартфоны, ноутбуки, телевизоры...');
+    $('.promo input').placeholder = t('Ваш e-mail');
+    $('#aName').placeholder = t('Имя');
+    $('#aLogin').placeholder = currentLanguage === 'ru' ? '+7 777 123 45 67 или example@mail.com' : currentLanguage === 'kk' ? '+7 777 123 45 67 немесе example@mail.com' : '+7 777 123 45 67 or example@mail.com';
+    $('#aPass').placeholder = currentLanguage === 'ru' ? 'Минимум 6 символов' : currentLanguage === 'kk' ? 'Кемінде 6 таңба' : 'At least 6 characters';
+    $('#aPass2').placeholder = t('Повторите пароль');
+    if (typeof render === 'function' && PRODUCTS.length) { render(); updateCart(); }
+    if (typeof renderAuthBar === 'function') renderAuthBar();
+    if (typeof setMode === 'function') setMode(mode);
+  }
+  $('#languagePicker').addEventListener('change', event => {
+    currentLanguage = event.target.value; localStorage.setItem('ts_lang', currentLanguage); applyLanguage();
+  });
+  const fmt = n => new Intl.NumberFormat(LANGUAGE_NAMES[currentLanguage]).format(Number(n)) + ' ₸';
   let activeCat = '', query = '';
   let cart = {}, favs = new Set();
 
   // ===== Категории =====
-  $('#cats').innerHTML = CATEGORIES.map(c => `<a href="#catalog" class="cat" data-cat="${c.name}"><div class="cat-icon-wrap">${imgTag(CAT_PHOTO[c.type], c.type, 'width:100%;height:100%;object-fit:cover;border-radius:50%')}</div>${c.name}</a>`).join('');
+  $('#cats').innerHTML = CATEGORIES.map(c => `<a href="#catalog" class="cat" data-cat="${c.name}"><div class="cat-icon-wrap">${imgTag(CAT_PHOTO[c.type], c.type, 'width:100%;height:100%;object-fit:cover;border-radius:50%')}</div>${t(c.name)}</a>`).join('');
 
   // ===== Бренды =====
   $('#brands').innerHTML = BRANDS.map(([b]) => `<div class="brand">${logoImg(b)}</div>`).join('');
 
   // ===== Товары =====
+  const productName = p => (currentLanguage === 'kk' && p.name_kk) || (currentLanguage === 'en' && p.name_en) || p.name;
+  function reviewLabel(count) {
+    if (currentLanguage === 'kk') return 'пікір';
+    if (currentLanguage === 'en') return Number(count) === 1 ? 'review' : 'reviews';
+    const n = Number(count) % 100, last = n % 10;
+    return n > 10 && n < 20 ? 'отзывов' : last === 1 ? 'отзыв' : last >= 2 && last <= 4 ? 'отзыва' : 'отзывов';
+  }
   function render() {
     const list = PRODUCTS.filter(p =>
       (!activeCat || p.cat === activeCat) &&
-      (!query || p.name.toLowerCase().includes(query.toLowerCase()))
+      (!query || productName(p).toLowerCase().includes(query.toLowerCase()) || p.name.toLowerCase().includes(query.toLowerCase()))
     );
-    $('#catTitle').textContent = activeCat || (query ? `Результаты: «${query}»` : 'Хиты продаж');
+    $('#catTitle').textContent = activeCat ? t(activeCat) : (query ? `${t('Результаты')}: «${query}»` : t('Хиты продаж'));
     $('#empty').style.display = list.length ? 'none' : 'block';
     $('#products').innerHTML = list.map(p => {
       const disc = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
@@ -369,12 +470,12 @@
         <button class="fav ${favs.has(p.id) ? 'on' : ''}" data-fav="${p.id}">${favs.has(p.id) ? '♥' : '♡'}</button>
         <div class="img-wrap">${pic(p)}</div>
         <div class="brandrow">${logoImg(p.brand)}<span>${BRAND_NAME[p.brand]}</span></div>
-        <h3>${esc(p.name)}</h3>
-        <div class="rating">⭐ ${p.rating} · ${p.reviews} отзывов</div>
+        <h3>${esc(productName(p))}</h3>
+        <div class="rating">⭐ ${p.rating} · ${new Intl.NumberFormat(LANGUAGE_NAMES[currentLanguage]).format(p.reviews)} ${t(reviewLabel(p.reviews))}</div>
         <div class="old">${p.old ? fmt(p.old) : ''}</div>
         <div class="price">${fmt(p.price)}</div>
-        <div class="credit">от ${fmt(Math.round(p.price / 12))} / мес</div>
-        <button class="buy" data-add="${p.id}">В корзину</button>
+        <div class="credit">${t('от')} ${fmt(Math.round(p.price / 12))} / ${t('мес.')}</div>
+        <button class="buy" data-add="${p.id}">${t('Добавить в корзину')}</button>
       </div>`;
     }).join('');
   }
@@ -384,7 +485,7 @@
     const catEl = e.target.closest('[data-cat]');
     if (catEl) { e.preventDefault(); activeCat = catEl.dataset.cat; query = ''; $('#q').value = ''; render(); $('#catalog').scrollIntoView({behavior:'smooth'}); }
     const add = e.target.closest('[data-add]');
-    if (add) { const id = +add.dataset.add; cart[id] = (cart[id] || 0) + 1; updateCart(); toast('Товар добавлен в корзину'); }
+    if (add) { const id = +add.dataset.add; cart[id] = (cart[id] || 0) + 1; updateCart(); toast(t('Товар добавлен в корзину')); }
     const fav = e.target.closest('[data-fav]');
     if (fav) { const id = +fav.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); $('#favBadge').textContent = favs.size; $('#favBadge').style.display = favs.size ? 'block' : 'none'; render(); }
   });
@@ -399,23 +500,24 @@
     $('#cartBadge').textContent = count; $('#cartBadge').style.display = count ? 'block' : 'none';
     $('#cartItems').innerHTML = ids.length ? ids.map(id => {
       const p = PRODUCTS.find(x => x.id == id);
-      return `<div class="crow"><div class="cart-img-wrap">${pic(p)}</div><span class="n">${esc(p.name)}</span>
+      return `<div class="crow"><div class="cart-img-wrap">${pic(p)}</div><span class="n">${esc(productName(p))}</span>
         <button onclick="chg(${id},-1)">−</button>${cart[id]}<button onclick="chg(${id},1)">+</button>
         <b>${fmt(p.price * cart[id])}</b></div>`;
-    }).join('') : '<p style="color:var(--muted);padding:20px 0">Корзина пуста</p>';
+    }).join('') : `<p style="color:var(--muted);padding:20px 0">${t('Корзина пуста')}</p>`;
     $('#cartTotal').textContent = fmt(ids.reduce((s, id) => s + PRODUCTS.find(x => x.id == id).price * cart[id], 0));
   }
   function chg(id, d) { cart[id] += d; if (cart[id] < 1) delete cart[id]; updateCart(); }
   function checkout() {
-    if (!Object.keys(cart).length) return toast('Корзина пуста');
-    cart = {}; updateCart(); $('#overlay').style.display = 'none'; toast('Заказ оформлен! Мы скоро свяжемся с вами.');
+    if (!Object.keys(cart).length) return toast(t('Корзина пуста'));
+    cart = {}; updateCart(); $('#overlay').style.display = 'none'; toast(t('Заказ оформлен! Мы скоро свяжемся с вами.'));
   }
+  function subscribe() { toast(t('Спасибо за подписку!')); }
   $('#openCart').onclick = () => $('#overlay').style.display = 'flex';
   $('#closeCart').onclick = () => $('#overlay').style.display = 'none';
   $('#overlay').onclick = e => { if (e.target.id === 'overlay') $('#overlay').style.display = 'none'; };
 
   // ===== Регистрация / вход =====
-  // Вход и регистрация по номеру телефона или e-mail. Пока без сервера: аккаунты хранятся в localStorage браузера (пароль в открытом виде — только для учебного примера!)
+  // Вход и регистрация проходят через API; краткоживущий токен хранится в sessionStorage.
   let mode = 'reg';
   const getUsers = () => { try { return JSON.parse(localStorage.getItem('ts_users') || '[]'); } catch { return []; } };
   const getCur = () => { try { return JSON.parse(localStorage.getItem('ts_current') || 'null'); } catch { return null; } };
@@ -424,16 +526,16 @@
   function renderAuthBar() {
     const u = getCur();
     $('#authBar').innerHTML = u
-      ? `${u.role === 'admin' ? '<a href="/admin.html">Управление товарами</a>' : ''}<span>👤 <b>${esc(u.name)}</b></span><button type="button" onclick="logout()">Выйти</button>`
-      : `<button type="button" onclick="openAuth('login')">Войти</button><button type="button" class="reg" onclick="openAuth('reg')">Регистрация</button>`;
+      ? `${u.role === 'admin' ? `<a href="/admin.html">${t('Управление товарами')}</a>` : ''}<span>👤 <b>${esc(u.name)}</b></span><button type="button" onclick="logout()">${t('Выйти')}</button>`
+      : `<button type="button" onclick="openAuth('login')">${t('Вход')}</button><button type="button" class="reg" onclick="openAuth('reg')">${t('Регистрация')}</button>`;
   }
   function setMode(m) {
     mode = m; const reg = m === 'reg';
     $('#tabReg').classList.toggle('active', reg); $('#tabLogin').classList.toggle('active', !reg);
-    $('#authTitle').textContent = reg ? 'Регистрация' : 'Вход в аккаунт';
+    $('#authTitle').textContent = reg ? t('Регистрация') : t('Вход в аккаунт');
     $('#nameRow').style.display = reg ? 'block' : 'none';
     $('#passRow').style.display = reg ? 'block' : 'none';
-    $('#authSubmit').textContent = reg ? 'Зарегистрироваться' : 'Войти';
+    $('#authSubmit').textContent = reg ? t('Регистрация') : t('Вход');
     $('#authErr').textContent = '';
   }
   let locked = true;  // true — сайт закрыт, пока человек не войдёт
@@ -461,11 +563,11 @@
     e.preventDefault();
     const name = $('#aName').value.trim(), pass = $('#aPass').value;
     const login = parseLogin($('#aLogin').value), err = $('#authErr');
-    if (!login) return err.textContent = 'Введите корректный номер телефона или e-mail';
+    if (!login) return err.textContent = t('Введите корректный номер телефона или e-mail');
     if (mode === 'reg') {
-      if (!name) return err.textContent = 'Введите имя';
-      if (pass.length < 6) return err.textContent = 'Пароль должен быть не короче 6 символов';
-      if (pass !== $('#aPass2').value) return err.textContent = 'Пароли не совпадают';
+      if (!name) return err.textContent = t('Введите имя');
+      if (pass.length < 6) return err.textContent = t('Пароль должен быть не короче 6 символов');
+      if (pass !== $('#aPass2').value) return err.textContent = t('Пароли не совпадают');
     }
     try {
       const r = await fetch('/api/' + (mode === 'reg' ? 'register' : 'login'), {
@@ -474,12 +576,12 @@
         body: JSON.stringify({ name, login: login.value, type: login.type, pass })
       });
       const data = await r.json();
-      if (!r.ok) return err.textContent = data.error;
+      if (!r.ok) return err.textContent = t(data.error);
       sessionStorage.setItem('ts_token', data.token);
       const { token, ...profile } = data;
       localStorage.setItem('ts_current', JSON.stringify(profile));
-      toast((mode === 'reg' ? 'Регистрация прошла успешно, ' : 'С возвращением, ') + data.name + '!');
-    } catch { return err.textContent = 'Нет связи с сервером (запущен ли node server.js?)'; }
+      toast((mode === 'reg' ? t('Регистрация прошла успешно') : t('С возвращением')) + ', ' + data.name + '!');
+    } catch { return err.textContent = t('Нет связи с сервером (запущен ли node server.js?)'); }
     unlock(); renderAuthBar();
   };
   $('#authOverlay').onclick = e => { if (e.target.id === 'authOverlay' && !locked) closeAuth(); };
@@ -500,7 +602,7 @@
       PRODUCTS = await r.json();
       render(); updateCart();
     } catch (e) {
-      $('#empty').textContent = e.message;
+      $('#empty').textContent = t(e.message);
       $('#empty').style.display = 'block';
     }
   }
@@ -522,7 +624,7 @@
       renderAuthBar(); lock('login');
     }
   }
-  setMode('reg'); renderAuthBar();
+  applyLanguage();
   $('#authOverlay').classList.add('gate'); $('#authOverlay').style.display = 'flex';
   loadCatalog();
   restoreSession();

@@ -16,7 +16,7 @@ const pool = new Pool({
 let sqlite = null;
 const sessions = new Map();
 const SESSION_TTL = 8 * 60 * 60 * 1000;
-const PRODUCT_COLUMNS = 'id, cat, type, brand, photo, name, price, old_price AS old, rating, reviews';
+const PRODUCT_COLUMNS = 'id, cat, type, brand, photo, name, name_kk, name_en, price, old_price AS old, rating, reviews';
 
 const PRODUCT_CATEGORIES = ['Смартфоны', 'Ноутбуки', 'Телевизоры', 'Бытовая техника', 'Наушники', 'Игры'];
 const PRODUCT_TYPES = ['phone', 'laptop', 'tv', 'washer', 'headphones', 'gamepad'];
@@ -27,14 +27,14 @@ const CATEGORY_TYPES = {
 const PRODUCT_BRANDS = ['apple', 'samsung', 'sony', 'lg', 'xiaomi', 'asus', 'bosch', 'playstation'];
 
 const SEED_PRODUCTS = [
-  { cat: 'Смартфоны', type: 'phone', brand: 'apple', photo: 'IPhone 17 Pro Max (cropped).jpg', name: 'Apple iPhone 17 Pro Max 1 ТБ', price: 899990, old: 999990, rating: 5.0, reviews: 12 },
-  { cat: 'Игры', type: 'gamepad', brand: 'playstation', photo: 'DualSense Edge Controller.jpg', name: 'Беспроводной контроллер DualSense Edge (PS5)', price: 129990, old: null, rating: 4.9, reviews: 86 },
-  { cat: 'Ноутбуки', type: 'laptop', brand: 'asus', photo: 'Ordinateur portable asus.jpg', name: 'ASUS ROG Strix SCAR 18" i9 / 64 ГБ / 4 ТБ RTX 4090', price: 1849990, old: 1999990, rating: 4.9, reviews: 22 },
-  { cat: 'Смартфоны', type: 'phone', brand: 'samsung', photo: 'Samsung Galaxy Z Fold 6.jpg', name: 'Samsung Galaxy Z Fold 6 512 ГБ, серый', price: 679990, old: null, rating: 4.8, reviews: 31 },
-  { cat: 'Телевизоры', type: 'tv', brand: 'lg', photo: 'LG 4K Curved OLED TV (15021278560).jpg', name: 'LG OLED evo 65" 4K Smart TV', price: 749990, old: 889990, rating: 4.9, reviews: 97 },
-  { cat: 'Наушники', type: 'headphones', brand: 'sony', photo: 'Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg', name: 'Sony WH-1000XM6 беспроводные с шумоподавлением', price: 169990, old: null, rating: 5.0, reviews: 42 },
-  { cat: 'Бытовая техника', type: 'washer', brand: 'bosch', photo: 'Lavatrice_Bosch.JPG', name: 'Стиральная машина Bosch Serie 6 9 кг', price: 459990, old: 499990, rating: 4.7, reviews: 15 },
-  { cat: 'Смартфоны', type: 'phone', brand: 'xiaomi', photo: 'Xiaomi_15_Ultra.jpg', name: 'Xiaomi 15 Ultra 16/512 ГБ, чёрный', price: 499990, old: null, rating: 4.7, reviews: 65 }
+  { cat: 'Смартфоны', type: 'phone', brand: 'apple', photo: 'IPhone 17 Pro Max (cropped).jpg', name: 'Apple iPhone 17 Pro Max 1 ТБ', name_kk: 'Apple iPhone 17 Pro Max 1 ТБ', name_en: 'Apple iPhone 17 Pro Max 1 TB', price: 899990, old: 999990, rating: 5.0, reviews: 12 },
+  { cat: 'Игры', type: 'gamepad', brand: 'playstation', photo: 'DualSense Edge Controller.jpg', name: 'Беспроводной контроллер DualSense Edge (PS5)', name_kk: 'PS5 үшін DualSense Edge сымсыз контроллері', name_en: 'DualSense Edge Wireless Controller for PS5', price: 129990, old: null, rating: 4.9, reviews: 86 },
+  { cat: 'Ноутбуки', type: 'laptop', brand: 'asus', photo: 'Ordinateur portable asus.jpg', name: 'ASUS ROG Strix SCAR 18" i9 / 64 ГБ / 4 ТБ RTX 4090', name_kk: 'ASUS ROG Strix SCAR 18" i9 / 64 ГБ / 4 ТБ RTX 4090', name_en: 'ASUS ROG Strix SCAR 18" i9 / 64 GB / 4 TB RTX 4090', price: 1849990, old: 1999990, rating: 4.9, reviews: 22 },
+  { cat: 'Смартфоны', type: 'phone', brand: 'samsung', photo: 'Samsung Galaxy Z Fold 6.jpg', name: 'Samsung Galaxy Z Fold 6 512 ГБ, серый', name_kk: 'Samsung Galaxy Z Fold 6 512 ГБ, сұр', name_en: 'Samsung Galaxy Z Fold 6 512 GB, gray', price: 679990, old: null, rating: 4.8, reviews: 31 },
+  { cat: 'Телевизоры', type: 'tv', brand: 'lg', photo: 'LG 4K Curved OLED TV (15021278560).jpg', name: 'LG OLED evo 65" 4K Smart TV', name_kk: 'LG OLED evo 65" 4K Smart теледидары', name_en: 'LG OLED evo 65" 4K Smart TV', price: 749990, old: 889990, rating: 4.9, reviews: 97 },
+  { cat: 'Наушники', type: 'headphones', brand: 'sony', photo: 'Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg', name: 'Sony WH-1000XM6 беспроводные с шумоподавлением', name_kk: 'Sony WH-1000XM6 шуды басатын сымсыз құлаққаптары', name_en: 'Sony WH-1000XM6 Wireless Noise-Canceling Headphones', price: 169990, old: null, rating: 5.0, reviews: 42 },
+  { cat: 'Бытовая техника', type: 'washer', brand: 'bosch', photo: 'Lavatrice_Bosch.JPG', name: 'Стиральная машина Bosch Serie 6 9 кг', name_kk: 'Bosch Serie 6 9 кг кір жуғыш машинасы', name_en: 'Bosch Serie 6 9 kg Washing Machine', price: 459990, old: 499990, rating: 4.7, reviews: 15 },
+  { cat: 'Смартфоны', type: 'phone', brand: 'xiaomi', photo: 'Xiaomi_15_Ultra.jpg', name: 'Xiaomi 15 Ultra 16/512 ГБ, чёрный', name_kk: 'Xiaomi 15 Ultra 16/512 ГБ, қара', name_en: 'Xiaomi 15 Ultra 16/512 GB, black', price: 499990, old: null, rating: 4.7, reviews: 65 }
 ];
 
 // Один адаптер для PostgreSQL и встроенной SQLite.
@@ -52,8 +52,17 @@ async function seedProductsIfEmpty() {
   if (Number(result.rows[0].total) > 0) return;
   for (const product of SEED_PRODUCTS) {
     await query(
-      'INSERT INTO products (cat, type, brand, photo, name, price, old_price, rating, reviews) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)',
-      [product.cat, product.type, product.brand, product.photo, product.name, product.price, product.old, product.rating, product.reviews]
+      'INSERT INTO products (cat, type, brand, photo, name, name_kk, name_en, price, old_price, rating, reviews) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
+      [product.cat, product.type, product.brand, product.photo, product.name, product.name_kk, product.name_en, product.price, product.old, product.rating, product.reviews]
+    );
+  }
+}
+
+async function translateSeedProducts() {
+  for (const product of SEED_PRODUCTS) {
+    await query(
+      'UPDATE products SET name_kk=$1, name_en=$2 WHERE name=$3 AND (name_kk IS NULL OR name_en IS NULL)',
+      [product.name_kk, product.name_en, product.name]
     );
   }
 }
@@ -89,11 +98,15 @@ async function initDb() {
         brand TEXT NOT NULL,
         photo TEXT,
         name TEXT NOT NULL,
+        name_kk TEXT,
+        name_en TEXT,
         price INTEGER NOT NULL CHECK (price > 0),
         old_price INTEGER,
         rating DOUBLE PRECISION NOT NULL DEFAULT 0,
         reviews INTEGER NOT NULL DEFAULT 0
       )`);
+    await pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS name_kk TEXT');
+    await pool.query('ALTER TABLE products ADD COLUMN IF NOT EXISTS name_en TEXT');
     console.log('PostgreSQL подключён, таблицы users и products готовы');
   } catch (e) {
     await pool.end().catch(() => {});
@@ -121,11 +134,19 @@ async function initDb() {
         brand TEXT NOT NULL,
         photo TEXT,
         name TEXT NOT NULL,
+        name_kk TEXT,
+        name_en TEXT,
         price INTEGER NOT NULL CHECK (price > 0),
         old_price INTEGER,
         rating REAL NOT NULL DEFAULT 0,
         reviews INTEGER NOT NULL DEFAULT 0
       )`);
+    for (const column of ['name_kk', 'name_en']) {
+      try { sqlite.exec(`ALTER TABLE products ADD COLUMN ${column} TEXT`); }
+      catch (migrationError) {
+        if (!/duplicate column name/i.test(migrationError.message)) throw migrationError;
+      }
+    }
     console.log('PostgreSQL недоступен; использую SQLite в techshop.sqlite');
   }
 }
@@ -171,12 +192,16 @@ function parseProduct(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     return { error: 'Передайте данные товара' };
   const name = typeof input.name === 'string' ? input.name.trim() : '';
+  const nameKk = typeof input.name_kk === 'string' ? input.name_kk.trim() : '';
+  const nameEn = typeof input.name_en === 'string' ? input.name_en.trim() : '';
   const photo = input.photo == null || input.photo === '' ? null : typeof input.photo === 'string' ? input.photo.trim() : undefined;
   const price = Number(input.price);
   const old = input.old == null || input.old === '' ? null : Number(input.old);
   const rating = Number(input.rating ?? 0);
   const reviews = Number(input.reviews ?? 0);
   if (!name || name.length > 200) return { error: 'Укажите название товара (до 200 символов)' };
+  if (!nameKk || !nameEn) return { error: 'Укажите названия на казахском и английском языках' };
+  if (nameKk.length > 200 || nameEn.length > 200) return { error: 'Переведённые названия: максимум 200 символов' };
   if (!PRODUCT_CATEGORIES.includes(input.cat)) return { error: 'Выберите категорию из списка' };
   if (!PRODUCT_TYPES.includes(input.type)) return { error: 'Выберите тип товара из списка' };
   if (CATEGORY_TYPES[input.cat] !== input.type) return { error: 'Тип товара не соответствует категории' };
@@ -186,7 +211,7 @@ function parseProduct(input) {
   if (old !== null && (!Number.isSafeInteger(old) || old < price)) return { error: 'Старая цена должна быть не меньше текущей' };
   if (!Number.isFinite(rating) || rating < 0 || rating > 5) return { error: 'Рейтинг должен быть от 0 до 5' };
   if (!Number.isSafeInteger(reviews) || reviews < 0) return { error: 'Число отзывов не может быть отрицательным' };
-  return { value: { name, cat: input.cat, type: input.type, brand: input.brand, photo, price, old, rating, reviews } };
+  return { value: { name, name_kk:nameKk, name_en:nameEn, cat: input.cat, type: input.type, brand: input.brand, photo, price, old, rating, reviews } };
 }
 
 // Создание аккаунта. Первый аккаунт становится администратором каталога.
@@ -250,9 +275,9 @@ app.post('/api/products', requireAuth, requireAdmin, async (req, res) => {
   try {
     const p = parsed.value;
     const result = await query(
-      `INSERT INTO products (cat, type, brand, photo, name, price, old_price, rating, reviews)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING ${PRODUCT_COLUMNS}`,
-      [p.cat, p.type, p.brand, p.photo, p.name, p.price, p.old, p.rating, p.reviews]
+      `INSERT INTO products (cat, type, brand, photo, name, name_kk, name_en, price, old_price, rating, reviews)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING ${PRODUCT_COLUMNS}`,
+      [p.cat, p.type, p.brand, p.photo, p.name, p.name_kk, p.name_en, p.price, p.old, p.rating, p.reviews]
     );
     res.status(201).json(result.rows[0]);
   } catch (e) {
@@ -270,9 +295,9 @@ app.put('/api/products/:id', requireAuth, requireAdmin, async (req, res) => {
   try {
     const p = parsed.value;
     const result = await query(
-      `UPDATE products SET cat=$1, type=$2, brand=$3, photo=$4, name=$5, price=$6,
-       old_price=$7, rating=$8, reviews=$9 WHERE id=$10 RETURNING ${PRODUCT_COLUMNS}`,
-      [p.cat, p.type, p.brand, p.photo, p.name, p.price, p.old, p.rating, p.reviews, id]
+      `UPDATE products SET cat=$1, type=$2, brand=$3, photo=$4, name=$5, name_kk=$6, name_en=$7, price=$8,
+       old_price=$9, rating=$10, reviews=$11 WHERE id=$12 RETURNING ${PRODUCT_COLUMNS}`,
+      [p.cat, p.type, p.brand, p.photo, p.name, p.name_kk, p.name_en, p.price, p.old, p.rating, p.reviews, id]
     );
     if (!result.rows[0]) return res.status(404).json({ error: 'Товар не найден' });
     res.json(result.rows[0]);
@@ -299,6 +324,7 @@ app.delete('/api/products/:id', requireAuth, requireAdmin, async (req, res) => {
 initDb()
   .then(() => promoteFirstUserIfNoAdmin())
   .then(() => seedProductsIfEmpty())
+  .then(() => translateSeedProducts())
   .then(() => app.listen(3000, () => console.log('Сайт: http://localhost:3000')))
   .catch(e => {
     console.error('Не удалось подготовить базу данных:', e.message);
