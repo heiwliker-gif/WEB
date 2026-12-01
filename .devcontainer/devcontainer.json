@@ -1,0 +1,12 @@
+{
+  "name": "TechShop",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "postCreateCommand": "npm install",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "TechShop",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
