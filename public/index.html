@@ -307,15 +307,19 @@
   // Сначала грузится миниатюра, если не вышло — запасная ссылка, если и она не сработала — встроенная иллюстрация.
   const HASH = {"IPhone_17_Pro_Max_(cropped).jpg": "3/3a", "DualSense_Edge_Controller.jpg": "a/ac", "Ordinateur_portable_asus.jpg": "7/70", "Samsung_Galaxy_Z_Fold_6.jpg": "5/5c", "LG_4K_Curved_OLED_TV_(15021278560).jpg": "2/29", "Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg": "c/c6", "Lavatrice_Bosch.JPG": "e/eb", "Xiaomi_15_Ultra.jpg": "8/87"};
   const PHOTOS = {"iphone": "IPhone 17 Pro Max (cropped).jpg", "dualsense": "DualSense Edge Controller.jpg", "laptop": "Ordinateur portable asus.jpg", "fold": "Samsung Galaxy Z Fold 6.jpg", "lgtv": "LG 4K Curved OLED TV (15021278560).jpg", "sony": "Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg", "bosch": "Lavatrice Bosch.JPG", "xiaomi": "Xiaomi 15 Ultra.jpg"};   // имена файлов на Wikimedia Commons
-  const photoSrc = f => { const n = f.replace(/ /g,'_'), e = encodeURIComponent(n);
-    return [ `https://upload.wikimedia.org/wikipedia/commons/thumb/${HASH[n]}/${e}/500px-${e}`,
-             `https://commons.wikimedia.org/wiki/Special:FilePath/${e}?width=500` ]; };
+  const photoSrc = f => {
+    if (/^https?:\/\//i.test(f)) return [f, f];
+    const n = f.replace(/ /g,'_'), e = encodeURIComponent(n), hash = HASH[n];
+    const original = `https://commons.wikimedia.org/wiki/Special:FilePath/${e}?width=500`;
+    return [hash ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${hash}/${e}/500px-${e}` : original, original];
+  };
   function imgFail(img) {
     if (!img.dataset.tried) { img.dataset.tried = 1; img.src = img.dataset.fb; }
     else img.outerHTML = ICONS[img.dataset.type];
   }
+  const attrEsc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const imgTag = (file, type, style = '') => { const [a, b] = photoSrc(file);
-    return `<img src="${a}" data-fb="${b}" data-type="${type}" alt="" referrerpolicy="no-referrer" style="${style}" onerror="imgFail(this)">`; };
+    return `<img src="${attrEsc(a)}" data-fb="${attrEsc(b)}" data-type="${attrEsc(type)}" alt="" referrerpolicy="no-referrer" style="${attrEsc(style)}" onerror="imgFail(this)">`; };
   const CAT_PHOTO = { phone:PHOTOS.fold, laptop:PHOTOS.laptop, tv:PHOTOS.lgtv, washer:PHOTOS.bosch, headphones:PHOTOS.sony, gamepad:PHOTOS.dualsense };
   // слайды баннера: фото вместо иллюстрации (кроме карты)
   document.querySelectorAll('[data-icon]').forEach(el => {
@@ -323,22 +327,13 @@
     el.innerHTML = CAT_PHOTO[t] ? imgTag(CAT_PHOTO[t], t, 'max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.35)') : ICONS[t];
   });
 
-  // ===== ДАННЫЕ (позже заменяются запросом к серверу: fetch('/api/products')) =====
+  // ===== Каталог загружается из серверного API =====
   // type — какая иллюстрация показывается; photo — необязательная ссылка на реальное фото (если не загрузится, остаётся иллюстрация)
   const CATEGORIES = [
     { name:'Смартфоны', type:'phone' }, { name:'Ноутбуки', type:'laptop' }, { name:'Телевизоры', type:'tv' },
     { name:'Бытовая техника', type:'washer' }, { name:'Наушники', type:'headphones' }, { name:'Игры', type:'gamepad' },
   ];
-  const PRODUCTS = [
-    { id:1, cat:'Смартфоны',       type:'phone',      brand:'apple',       photo:PHOTOS.iphone, name:'Apple iPhone 17 Pro Max 1 ТБ',              price:899990,  old:999990,  rating:5.0, reviews:12 },
-    { id:2, cat:'Игры',            type:'gamepad',    brand:'playstation', photo:PHOTOS.dualsense, name:'Беспроводной контроллер DualSense Edge (PS5)',      price:129990,  old:null,    rating:4.9, reviews:86 },
-    { id:3, cat:'Ноутбуки',        type:'laptop',     brand:'asus',        photo:PHOTOS.laptop, name:'ASUS ROG Strix SCAR 18" i9 / 64 ГБ / 4 ТБ RTX 4090', price:1849990, old:1999990, rating:4.9, reviews:22 },
-    { id:4, cat:'Смартфоны',       type:'phone',      brand:'samsung',     photo:PHOTOS.fold, name:'Samsung Galaxy Z Fold 6 512 ГБ, серый',             price:679990,  old:null,    rating:4.8, reviews:31 },
-    { id:5, cat:'Телевизоры',      type:'tv',         brand:'lg',          photo:PHOTOS.lgtv, name:'LG OLED evo 65" 4K Smart TV',                       price:749990,  old:889990,  rating:4.9, reviews:97 },
-    { id:6, cat:'Наушники',        type:'headphones', brand:'sony',        photo:PHOTOS.sony, name:'Sony WH-1000XM6 беспроводные с шумоподавлением',    price:169990,  old:null,    rating:5.0, reviews:42 },
-    { id:7, cat:'Бытовая техника', type:'washer',     brand:'bosch',       photo:PHOTOS.bosch, name:'Стиральная машина Bosch Serie 6 9 кг',              price:459990,  old:499990,  rating:4.7, reviews:15 },
-    { id:8, cat:'Смартфоны',       type:'phone',      brand:'xiaomi',      photo:PHOTOS.xiaomi, name:'Xiaomi 15 Ultra 16/512 ГБ, чёрный',                 price:499990,  old:null,    rating:4.7, reviews:65 },
-  ];
+  let PRODUCTS = [];
   const BRANDS = [['apple','Apple'],['samsung','Samsung'],['sony','Sony'],['lg','LG'],['xiaomi','Xiaomi'],['asus','ASUS']];
   const BRAND_NAME = { apple:'Apple', samsung:'Samsung', sony:'Sony', lg:'LG', xiaomi:'Xiaomi', asus:'ASUS', bosch:'Bosch', playstation:'PlayStation' };
   const logo = b => `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${b}.svg`;
@@ -374,7 +369,7 @@
         <button class="fav ${favs.has(p.id) ? 'on' : ''}" data-fav="${p.id}">${favs.has(p.id) ? '♥' : '♡'}</button>
         <div class="img-wrap">${pic(p)}</div>
         <div class="brandrow">${logoImg(p.brand)}<span>${BRAND_NAME[p.brand]}</span></div>
-        <h3>${p.name}</h3>
+        <h3>${esc(p.name)}</h3>
         <div class="rating">⭐ ${p.rating} · ${p.reviews} отзывов</div>
         <div class="old">${p.old ? fmt(p.old) : ''}</div>
         <div class="price">${fmt(p.price)}</div>
@@ -398,12 +393,13 @@
 
   // ===== Корзина =====
   function updateCart() {
+    Object.keys(cart).forEach(id => { if (!PRODUCTS.some(p => p.id == id)) delete cart[id]; });
     const ids = Object.keys(cart);
     const count = ids.reduce((s, id) => s + cart[id], 0);
     $('#cartBadge').textContent = count; $('#cartBadge').style.display = count ? 'block' : 'none';
     $('#cartItems').innerHTML = ids.length ? ids.map(id => {
       const p = PRODUCTS.find(x => x.id == id);
-      return `<div class="crow"><div class="cart-img-wrap">${pic(p)}</div><span class="n">${p.name}</span>
+      return `<div class="crow"><div class="cart-img-wrap">${pic(p)}</div><span class="n">${esc(p.name)}</span>
         <button onclick="chg(${id},-1)">−</button>${cart[id]}<button onclick="chg(${id},1)">+</button>
         <b>${fmt(p.price * cart[id])}</b></div>`;
     }).join('') : '<p style="color:var(--muted);padding:20px 0">Корзина пуста</p>';
@@ -428,7 +424,7 @@
   function renderAuthBar() {
     const u = getCur();
     $('#authBar').innerHTML = u
-      ? `<span>👤 <b>${esc(u.name)}</b></span><button type="button" onclick="logout()">Выйти</button>`
+      ? `${u.role === 'admin' ? '<a href="/admin.html">Управление товарами</a>' : ''}<span>👤 <b>${esc(u.name)}</b></span><button type="button" onclick="logout()">Выйти</button>`
       : `<button type="button" onclick="openAuth('login')">Войти</button><button type="button" class="reg" onclick="openAuth('reg')">Регистрация</button>`;
   }
   function setMode(m) {
@@ -440,12 +436,12 @@
     $('#authSubmit').textContent = reg ? 'Зарегистрироваться' : 'Войти';
     $('#authErr').textContent = '';
   }
-  let locked = false;  // true — сайт закрыт, пока человек не войдёт
+  let locked = true;  // true — сайт закрыт, пока человек не войдёт
   function openAuth(m) { setMode(m); $('#authOverlay').style.display = 'flex'; }
   function closeAuth() { if (locked) return; $('#authOverlay').style.display = 'none'; $('#authForm').reset(); $('#authErr').textContent = ''; }
   function lock(m) { locked = true; $('#authOverlay').classList.add('gate'); $('#authForm').reset(); openAuth(m || 'reg'); }
   function unlock() { locked = false; $('#authOverlay').classList.remove('gate'); closeAuth(); }
-  function logout() { localStorage.removeItem('ts_current'); renderAuthBar(); lock('login'); }
+  function logout() { sessionStorage.removeItem('ts_token'); localStorage.removeItem('ts_current'); renderAuthBar(); lock('login'); }
 
   // Определяем, что ввёл человек: e-mail или номер телефона (Казахстан/Россия: +7, 8 или 10 цифр)
   function parseLogin(v) {
@@ -479,7 +475,9 @@
       });
       const data = await r.json();
       if (!r.ok) return err.textContent = data.error;
-      localStorage.setItem('ts_current', JSON.stringify(data));
+      sessionStorage.setItem('ts_token', data.token);
+      const { token, ...profile } = data;
+      localStorage.setItem('ts_current', JSON.stringify(profile));
       toast((mode === 'reg' ? 'Регистрация прошла успешно, ' : 'С возвращением, ') + data.name + '!');
     } catch { return err.textContent = 'Нет связи с сервером (запущен ли node server.js?)'; }
     unlock(); renderAuthBar();
@@ -495,8 +493,40 @@
   // ===== Уведомление =====
   let tt; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
-  render(); updateCart(); renderAuthBar(); setMode('reg');
-  if (!getCur()) lock('reg');   // сначала — регистрация / вход
+  async function loadCatalog() {
+    try {
+      const r = await fetch('/api/products');
+      if (!r.ok) throw new Error('Не удалось загрузить каталог');
+      PRODUCTS = await r.json();
+      render(); updateCart();
+    } catch (e) {
+      $('#empty').textContent = e.message;
+      $('#empty').style.display = 'block';
+    }
+  }
+  async function restoreSession() {
+    const token = sessionStorage.getItem('ts_token');
+    if (!token) {
+      localStorage.removeItem('ts_current');
+      renderAuthBar(); lock('reg');
+      return;
+    }
+    try {
+      const r = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
+      if (!r.ok) throw new Error('Сеанс закончился');
+      localStorage.setItem('ts_current', JSON.stringify(await r.json()));
+      renderAuthBar(); unlock();
+    } catch {
+      sessionStorage.removeItem('ts_token');
+      localStorage.removeItem('ts_current');
+      renderAuthBar(); lock('login');
+    }
+  }
+  setMode('reg'); renderAuthBar();
+  $('#authOverlay').classList.add('gate'); $('#authOverlay').style.display = 'flex';
+  loadCatalog();
+  restoreSession();
+  window.addEventListener('pageshow', () => { if (PRODUCTS.length) loadCatalog(); });
 </script>
 </body>
 </html>
