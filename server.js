@@ -36,10 +36,9 @@ const createDatabase = require('./db/database');
 const database = createDatabase({
   categoriesSeed: CATEGORIES_SEED,
   brandsSeed: BRANDS_SEED,
-  sqlitePath: process.env.TECHSHOP_SQLITE_PATH || path.join(__dirname, 'techshop.sqlite'),
   projectDir: __dirname
 });
-const { pool, query, withTransaction, initDb, isSqlite } = database;
+const { pool, query, withTransaction, initDb } = database;
 
 const PRODUCT_CATEGORIES = CATEGORIES_SEED.map((c) => c.name);
 const PRODUCT_TYPES = CATEGORIES_SEED.map((c) => c.type);
@@ -478,10 +477,7 @@ function parseProduct(input) {
 }
 
 async function fetchProductById(id) {
-  const sql = !isSqlite()
-    ? 'SELECT id, cat, type, brand, brand_name, photo, name, name_kk, name_en, description, description_kk, description_en, price, old, discount_percent, stock, rating, reviews FROM v_catalog_full WHERE id = $1'
-    : `${CATALOG_SELECT} WHERE p.id = $1`;
-  const res = await query(sql, [id]);
+  const res = await query(`${CATALOG_SELECT} WHERE p.id = $1`, [id]);
   return res.rows[0] || null;
 }
 
@@ -490,7 +486,6 @@ registerApiRoutes({
   query,
   withTransaction,
   pool,
-  isSqlite,
   authRateLimit,
   normalizeLogin,
   bcrypt,

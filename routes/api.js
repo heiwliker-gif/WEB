@@ -4,7 +4,6 @@ module.exports = function registerApiRoutes(deps) {
     query,
     withTransaction,
     pool,
-    isSqlite,
     authRateLimit,
     normalizeLogin,
     bcrypt,
@@ -351,15 +350,6 @@ module.exports = function registerApiRoutes(deps) {
        DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, created_at = CURRENT_TIMESTAMP`,
         [req.user.id, productId, rating, comment]
       );
-      if (isSqlite()) {
-        await query(
-          `UPDATE products SET
-           rating = COALESCE((SELECT ROUND(AVG(rating), 2) FROM reviews WHERE product_id = $1), 0),
-           reviews = (SELECT COUNT(*) FROM reviews WHERE product_id = $1)
-         WHERE id = $1`,
-          [productId]
-        );
-      }
       const [product, reviewsRes] = await Promise.all([
         fetchProductById(productId),
         query(
@@ -389,15 +379,6 @@ module.exports = function registerApiRoutes(deps) {
         [reviewId, productId, req.user.id, req.user.role]
       );
       if (!deleted.rows.length) return res.status(404).json({ error: 'Отзыв не найден' });
-      if (isSqlite()) {
-        await query(
-          `UPDATE products SET
-           rating = COALESCE((SELECT ROUND(AVG(rating), 2) FROM reviews WHERE product_id = $1), 0),
-           reviews = (SELECT COUNT(*) FROM reviews WHERE product_id = $1)
-         WHERE id = $1`,
-          [productId]
-        );
-      }
       res.json({ ok: true, product: await fetchProductById(productId) });
     } catch (e) {
       console.error(e);
@@ -407,27 +388,20 @@ module.exports = function registerApiRoutes(deps) {
 
   // ===== Заказы (транзакция BEGIN/COMMIT + триггер пересчёта суммы) =====
   async function fetchOrdersWithItems(whereSql = '', params = []) {
-    const ordersSql = !isSqlite()
-      ? `SELECT order_id AS id, user_id, customer_name, customer_login, status, total_price, shipping_address, distinct_items, total_qty, created_at
-       FROM v_order_summary ${whereSql} ORDER BY created_at DESC`
-      : `SELECT o.id, o.user_id, u.name AS customer_name, u.login AS customer_login, o.status, o.total_price, o.shipping_address,
-              COUNT(oi.id) AS distinct_items, COALESCE(SUM(oi.qty), 0) AS total_qty, o.created_at
-       FROM orders o JOIN users u ON u.id = o.user_id LEFT JOIN order_items oi ON oi.order_id = o.id
-       ${whereSql.replace(/user_id/g, 'o.user_id')}
-       GROUP BY o.id ORDER BY o.created_at DESC`;
-
-    const ordersRes = await query(ordersSql, params);
+    const ordersRes = await query(
+      `SELECT order_id AS id, user_id, customer_name, customer_login, status, total_price, shipping_address, distinct_items, total_qty, created_at
+       FROM v_order_summary ${whereSql} ORDER BY created_at DESC`,
+      params
+    );
     if (!ordersRes.rows.length) return [];
 
     const ids = ordersRes.rows.map((o) => o.id);
-    const itemsSql = !isSqlite()
-      ? `SELECT oi.order_id, oi.product_id, p.name AS product_name, p.name_kk, p.name_en, oi.qty, oi.unit_price
+    const itemsRes = await query(
+      `SELECT oi.order_id, oi.product_id, p.name AS product_name, p.name_kk, p.name_en, oi.qty, oi.unit_price
        FROM order_items oi JOIN products p ON p.id = oi.product_id
-       WHERE oi.order_id = ANY($1) ORDER BY oi.id`
-      : `SELECT oi.order_id, oi.product_id, p.name AS product_name, p.name_kk, p.name_en, oi.qty, oi.unit_price
-       FROM order_items oi JOIN products p ON p.id = oi.product_id
-       WHERE oi.order_id IN (${ids.map((_, i) => `$${i + 1}`).join(',')}) ORDER BY oi.id`;
-    const itemsRes = await query(itemsSql, !isSqlite() ? [ids] : ids);
+       WHERE oi.order_id = ANY($1) ORDER BY oi.id`,
+      [ids]
+    );
 
     const byOrder = new Map();
     for (const item of itemsRes.rows) {
@@ -473,13 +447,11 @@ module.exports = function registerApiRoutes(deps) {
           [req.user.id, 'new', shippingAddress]
         );
         const createdId = orderRes.rows[0].id;
-        let total = 0;
 
         for (const [productId, qty] of merged.entries()) {
-          const lockSql = !isSqlite()
-            ? 'SELECT id, name, price, stock FROM products WHERE id = $1 FOR UPDATE'
-            : 'SELECT id, name, price, stock FROM products WHERE id = $1';
-          const prodRes = await exec(lockSql, [productId]);
+          const prodRes = await exec('SELECT id, name, price, stock FROM products WHERE id = $1 FOR UPDATE', [
+            productId
+          ]);
           const prod = prodRes.rows[0];
           if (!prod) throw Object.assign(new Error('Товар не найден'), { status: 404 });
           if (Number(prod.stock) < qty) {
@@ -492,18 +464,12 @@ module.exports = function registerApiRoutes(deps) {
             [createdId, productId, qty, prod.price]
           );
           await exec('UPDATE products SET stock = stock - $1 WHERE id = $2', [qty, productId]);
-          total += Number(prod.price) * qty;
         }
 
-        if (isSqlite()) {
-          await exec('UPDATE orders SET total_price = $1 WHERE id = $2', [total, createdId]);
-        }
         return createdId;
       });
 
-      const [created] = await fetchOrdersWithItems(!isSqlite() ? 'WHERE order_id = $1' : 'WHERE o.id = $1', [
-        orderId
-      ]);
+      const [created] = await fetchOrdersWithItems('WHERE order_id = $1', [orderId]);
       res.status(201).json(created);
     } catch (e) {
       if (e.status) return res.status(e.status).json({ error: e.message });
@@ -537,9 +503,7 @@ module.exports = function registerApiRoutes(deps) {
         }
         await exec('UPDATE orders SET status = $1 WHERE id = $2', [status, id]);
       });
-      const [updated] = await fetchOrdersWithItems(!isSqlite() ? 'WHERE order_id = $1' : 'WHERE o.id = $1', [
-        id
-      ]);
+      const [updated] = await fetchOrdersWithItems('WHERE order_id = $1', [id]);
       res.json(updated);
     } catch (e) {
       if (e.status) return res.status(e.status).json({ error: e.message });
@@ -598,14 +562,6 @@ ORDER BY total_spent DESC;`
 
   app.get('/api/analytics', requireAuth, requireAdmin, async (req, res) => {
     try {
-      if (isSqlite()) {
-        return res.json({
-          engine: 'SQLite (fallback)',
-          presets: Object.entries(SQL_PRESETS).map(([key, v]) => ({ key, ...v, rows: [] })),
-          metadata: { tables: [], foreignKeys: [], views: [], triggers: [] }
-        });
-      }
-
       const [tablesRes, fkRes, viewsRes, triggersRes] = await Promise.all([
         pool.query(`
         SELECT c.relname AS table_name,
@@ -645,7 +601,7 @@ ORDER BY total_spent DESC;`
       );
 
       res.json({
-        engine: 'PostgreSQL 18 (demo)',
+        engine: 'PostgreSQL',
         metadata: {
           tables: tablesRes.rows,
           foreignKeys: fkRes.rows,

@@ -1,11 +1,15 @@
+require('dotenv').config();
+
 const { after, before, test } = require('node:test');
 const assert = require('node:assert/strict');
-const os = require('node:os');
-const path = require('node:path');
+const { Client } = require('pg');
 const request = require('supertest');
 
-process.env.TECHSHOP_DB_ENGINE = 'sqlite';
-process.env.TECHSHOP_SQLITE_PATH = path.join(os.tmpdir(), `techshop-test-${process.pid}.sqlite`);
+const TEST_DB_NAME = `techshop_test_${process.pid}_${Date.now()}`;
+const ADMIN_DATABASE = process.env.TECHSHOP_TEST_ADMIN_DATABASE || 'postgres';
+let testDatabaseCreated = false;
+
+process.env.TECHSHOP_DB_NAME = TEST_DB_NAME;
 process.env.TECHSHOP_ADMIN_LOGIN = 'root@example.test';
 
 const { app, initialize, close } = require('../server');
@@ -13,8 +17,39 @@ let customer;
 let admin;
 let product;
 
-before(async () => initialize());
-after(async () => close());
+function createAdminClient() {
+  return new Client({
+    host: process.env.TECHSHOP_DB_HOST || 'localhost',
+    port: Number(process.env.TECHSHOP_DB_PORT || 5432),
+    database: ADMIN_DATABASE,
+    user: process.env.TECHSHOP_DB_USER || 'postgres',
+    password: process.env.TECHSHOP_DB_PASSWORD
+  });
+}
+
+before(async () => {
+  const client = createAdminClient();
+  try {
+    await client.connect();
+    await client.query(`CREATE DATABASE "${TEST_DB_NAME}"`);
+    testDatabaseCreated = true;
+  } finally {
+    await client.end().catch(() => {});
+  }
+  await initialize();
+});
+
+after(async () => {
+  await close();
+  if (!testDatabaseCreated) return;
+  const client = createAdminClient();
+  try {
+    await client.connect();
+    await client.query(`DROP DATABASE "${TEST_DB_NAME}" WITH (FORCE)`);
+  } finally {
+    await client.end().catch(() => {});
+  }
+});
 
 test('авторизация, роли и оформление заказа с серверной ценой', async () => {
   const first = await request(app)
