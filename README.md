@@ -210,4 +210,4 @@ npm run check:locales
 - `middleware/security.js` — Helmet и ограничение попыток авторизации.
 - `public/` — страницы, общие JS-модули, стили и переводы.
 - `sql/schema.sql` — схема PostgreSQL, представления, индексы и триггеры.
-- `docs/DEFENSE.md` — краткая памятка к защите.
+- [`defense.md`](defense.md) — шпаргалка по запуску, архитектуре и PostgreSQL для защиты.
