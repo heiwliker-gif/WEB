@@ -1,0 +1,48 @@
+:root { color-scheme:dark; }
+* { box-sizing:border-box; }
+*[hidden] { display:none !important; }
+html { min-height:100%; background:#000; }
+body { min-height:100vh; margin:0; background:#000; color:#f3f4f6; font:16px/1.45 Arial, Helvetica, sans-serif; }
+a { color:inherit; }
+button,input,select,textarea { font:inherit; }
+:focus-visible { outline:3px solid #2dd4bf; outline-offset:3px; }
+.site-topbar { background:#141414; border-bottom:1px solid #2a2a2a; color:#9ca3af; font-size:13px; }
+.site-shell-inner { width:min(1240px, calc(100% - 32px)); margin:0 auto; }
+.site-topbar .site-shell-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:8px 0; }
+.site-top-links { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
+.site-top-links a,.site-footer a { color:inherit; text-decoration:none; }
+.site-top-links a:hover,.site-footer a:hover { color:#14b8a6; }
+.site-header { background:#141414; position:sticky; top:0; z-index:20; box-shadow:0 2px 12px rgba(0,0,0,.45); }
+.site-head { display:flex; align-items:center; gap:16px; padding:14px 0; }
+.site-header .logo { font-size:26px; font-weight:800; color:#14b8a6; white-space:nowrap; text-decoration:none; }
+.site-header .logo span { color:#f97316; }
+.site-header .catalog-btn { display:inline-flex; align-items:center; justify-content:center; background:#14b8a6; color:#000; border:0; padding:12px 18px; border-radius:8px; font-weight:bold; font-size:15px; white-space:nowrap; text-decoration:none; }
+.site-header .search { flex:1; display:flex; min-width:0; margin:0; }
+.site-header .search input { flex:1; min-width:0; padding:12px 14px; border:2px solid #14b8a6; border-right:0; border-radius:8px 0 0 8px; background:#0b0b0b; color:#f3f4f6; font:inherit; }
+.site-header .search button { border:0; padding:0 18px; border-radius:0 8px 8px 0; background:#14b8a6; cursor:pointer; }
+.site-header .icons { display:flex; align-items:center; gap:16px; }
+.site-header .icon { position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; padding:0; border:0; background:transparent; color:#9ca3af; font:inherit; font-size:12px; text-decoration:none; cursor:pointer; }
+.site-header .icon b { font-size:22px; }
+.site-header .badge { display:none; }
+.site-header .icon:hover { color:#14b8a6; }
+.site-header .badge { position:absolute; top:-4px; right:-7px; border-radius:10px; background:#f97316; color:#fff; padding:1px 6px; font-size:11px; font-style:normal; }
+.site-topbar .language-picker { border:1px solid #333; border-radius:6px; padding:5px 8px; background:#0b0b0b; color:#f3f4f6; }
+.site-topbar .auth { display:flex; align-items:center; gap:8px; }
+.site-topbar .auth button,.site-topbar .auth a { border:0; padding:4px 8px; background:transparent; color:#14b8a6; font:inherit; cursor:pointer; }
+.site-topbar .auth .reg { border-radius:6px; background:#14b8a6; color:#000; }
+.site-nav { background:#141414; border-top:1px solid #2a2a2a; }
+.site-nav .site-shell-inner { display:flex; gap:4px; overflow-x:auto; }
+.site-nav a { flex:0 0 auto; padding:11px 14px; border-bottom:3px solid transparent; color:#f3f4f6; font-size:14px; text-decoration:none; white-space:nowrap; }
+.site-nav a:hover { border-color:#14b8a6; color:#14b8a6; }
+.site-nav a.sale { color:#f97316; font-weight:bold; }
+.site-footer { margin-top:40px; padding:36px 0 18px; background:#0a0a0a; color:#9ca3af; font-size:14px; }
+.site-footer-cols { display:grid; grid-template-columns:1.3fr 1fr 1fr 1fr; gap:24px; }
+.site-footer h4 { margin:0 0 12px; color:#fff; }
+.site-footer p { margin:0; }
+.site-footer ul { margin:0; padding:0; }
+.site-footer li { list-style:none; margin-bottom:8px; }
+.site-copy { margin-top:24px; padding-top:14px; border-top:1px solid #374151; text-align:center; font-size:13px; }
+@media(max-width:900px) { .site-footer-cols { grid-template-columns:1fr 1fr; } }
+@media(max-width:700px) { .site-head { flex-wrap:wrap; } .site-header .search { order:5; flex-basis:100%; } .site-top-links { gap:10px; } .site-header .icon span { display:none; } }
+@media(max-width:480px) { .site-shell-inner { width:calc(100% - 24px); } .site-footer-cols { grid-template-columns:1fr; gap:18px; } .site-topbar .site-shell-inner { align-items:flex-start; } .site-top-links { width:100%; } }
+@media(max-width:360px) { .site-shell-inner { width:calc(100% - 20px); } .site-head { gap:10px; } .site-header .logo { font-size:23px; } .site-header .catalog-btn { padding:10px 12px; } .site-header .icons { gap:10px; } }

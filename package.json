@@ -2,11 +2,31 @@
   "name": "techshop",
   "version": "1.0.0",
   "main": "server.js",
-  "engines": { "node": ">=22.5.0" },
-  "scripts": { "start": "node server.js" },
+  "engines": {
+    "node": ">=22.5.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "lint": "eslint server.js db routes middleware scripts test public/js",
+    "format": "prettier --write package.json \"server.js\" \"db/**/*.js\" \"routes/**/*.js\" \"middleware/**/*.js\" \"public/js/**/*.js\" \"public/locales/*.json\" \"scripts/**/*.js\" \"test/**/*.js\" README.md \"docs/**/*.md\"",
+    "format:check": "prettier --check package.json \"server.js\" \"db/**/*.js\" \"routes/**/*.js\" \"middleware/**/*.js\" \"public/js/**/*.js\" \"public/locales/*.json\" \"scripts/**/*.js\" \"test/**/*.js\" README.md \"docs/**/*.md\"",
+    "check:locales": "node scripts/check-locales.js"
+  },
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "dotenv": "^18.0.10",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
+    "multer": "^2.5.0",
     "pg": "^8.11.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "supertest": "^7.3.2"
   }
 }

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-title="Управление товарами — TechShop">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/site-shell.css">
   <title>Управление товарами — TechShop</title>
   <style>
     :root { color-scheme:dark; --bg:#090d12; --panel:#141c24; --line:#26323d; --text:#eef4f8; --muted:#9aa9b5; --main:#14b8a6; --danger:#ef4444; }
@@ -18,13 +19,16 @@
     .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:20px; }
     .grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; }
     label { display:grid; gap:6px; color:var(--muted); font-size:13px; }
-    input, select { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#0b1117; color:var(--text); font:inherit; }
+    input, select, textarea { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:#0b1117; color:var(--text); font:inherit; }
+    textarea { min-height:96px; resize:vertical; }
     button { min-height:40px; padding:9px 14px; border:0; border-radius:8px; background:var(--main); color:#031311; font-weight:bold; cursor:pointer; }
     button.secondary { background:#26343f; color:var(--text); }
     button.danger { background:#7f1d1d; color:white; }
     .actions { display:flex; gap:8px; align-items:center; margin-top:16px; }
     #message { min-height:20px; margin:12px 0 0; color:var(--muted); }
     #message.error { color:#fca5a5; }
+    :focus-visible { outline:3px solid #2dd4bf; outline-offset:3px; }
+    #photoPreview { display:block; max-width:220px; max-height:160px; object-fit:contain; border-radius:8px; background:#0b1117; }
     .table-wrap { overflow-x:auto; }
     table { width:100%; border-collapse:collapse; min-width:650px; }
     th, td { padding:12px 10px; border-bottom:1px solid var(--line); text-align:left; }
@@ -32,145 +36,145 @@
     td.actions-cell { white-space:nowrap; }
     td.actions-cell button { min-height:34px; padding:6px 10px; margin-right:4px; }
     #denied { color:#fca5a5; }
-    @media(max-width:720px) { .grid { grid-template-columns:1fr 1fr; } header { align-items:flex-start; flex-direction:column; } }
-    @media(max-width:460px) { .grid { grid-template-columns:1fr; } .panel { padding:15px; } }
+    .tabs-bar { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:20px; }
+    .tabs-bar button.active { background:var(--main); color:#031311; }
+    .meta-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; margin-bottom:16px; }
+    .meta-box { background:#0b1117; border:1px solid var(--line); border-radius:10px; padding:12px; }
+    .meta-box h3 { margin:0 0 8px; font-size:14px; color:var(--main); }
+    pre.sql-code { background:#0b1117; border:1px solid var(--line); border-radius:8px; padding:12px; overflow-x:auto; color:#a7f3d0; font-size:13px; line-height:1.45; margin:10px 0 14px; }
+    .inline-select { width:auto; min-height:34px; padding:4px 8px; }
+    .admin-title { display:flex; align-items:center; justify-content:space-between; gap:14px; margin:30px auto 22px; max-width:1100px; }
+    @media(max-width:720px) { .grid, .meta-grid { grid-template-columns:1fr 1fr; } .admin-title { align-items:flex-start; flex-direction:column; } }
+    @media(max-width:460px) { .grid, .meta-grid { grid-template-columns:1fr; } .panel { padding:15px; } }
   </style>
 </head>
-<body>
+<body data-page="admin">
+  <div id="site-header"></div>
   <main class="wrap">
-    <header>
+    <header class="admin-title">
       <div><h1>Управление товарами</h1><p style="color:var(--muted);margin:8px 0 0">Каталог TechShop · CRUD</p></div>
-      <div class="header-tools"><select class="language-picker" id="languagePicker" aria-label="Язык"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select><a href="/">← Вернуться в магазин</a></div>
+      <a href="/">← Вернуться в магазин</a>
     </header>
     <p id="denied" hidden></p>
     <section id="workspace" hidden>
-      <form class="panel" id="productForm">
-        <h2 id="formTitle">Добавить товар</h2>
-        <input id="productId" type="hidden">
-        <div class="grid">
-          <label>Название (RU)<input id="name" maxlength="200" required></label>
-          <label>Название на казахском (KK)<input id="nameKk" maxlength="200" required></label>
-          <label>Название на английском (EN)<input id="nameEn" maxlength="200" required></label>
-          <label>Категория<select id="cat" required></select></label>
-          <label>Бренд<select id="brand" required></select></label>
-          <label>Цена, ₸<input id="price" type="number" min="1" step="1" required></label>
-          <label>Старая цена, ₸<input id="old" type="number" min="1" step="1" placeholder="Необязательно"></label>
-          <label>Рейтинг (0–5)<input id="rating" type="number" min="0" max="5" step="0.1" value="0" required></label>
-          <label>Количество отзывов<input id="reviews" type="number" min="0" step="1" value="0" required></label>
-          <label>Фото: имя файла или HTTPS-ссылка<input id="photo" maxlength="200" placeholder="Например, фото.jpg"></label>
-        </div>
-        <div class="actions"><button type="submit" id="saveButton">Добавить товар</button><button type="button" class="secondary" id="cancelButton" hidden>Отмена</button></div>
-        <p id="message" role="status"></p>
-      </form>
-      <section class="panel">
-        <h2>Товары каталога</h2>
-        <div class="table-wrap"><table>
-          <thead><tr><th>ID</th><th>Название</th><th>Категория</th><th>Цена</th><th>Действия</th></tr></thead>
-          <tbody id="products"></tbody>
-        </table></div>
-      </section>
+      <div class="tabs-bar">
+        <button type="button" class="active" data-tab="catalogTab">Каталог (CRUD)</button>
+        <button type="button" class="secondary" data-tab="ordersTab">Заказы</button>
+        <button type="button" class="secondary" data-tab="sqlTab">SQL-аналитика и БД</button>
+      </div>
+
+      <div id="catalogTab">
+        <form class="panel" id="productForm">
+          <h2 id="formTitle">Добавить товар</h2>
+          <input id="productId" type="hidden">
+          <div class="grid">
+            <label>Название (RU)<input id="name" maxlength="200" required></label>
+            <label>Название на казахском (KK)<input id="nameKk" maxlength="200" required></label>
+            <label>Название на английском (EN)<input id="nameEn" maxlength="200" required></label>
+            <label>Описание (RU)<textarea id="description" maxlength="5000"></textarea></label>
+            <label>Описание на казахском (KK)<textarea id="descriptionKk" maxlength="5000"></textarea></label>
+            <label>Описание на английском (EN)<textarea id="descriptionEn" maxlength="5000"></textarea></label>
+            <label>Категория<select id="cat" required></select></label>
+            <label>Бренд<select id="brand" required></select></label>
+            <label>Цена, ₸<input id="price" type="number" min="1" step="1" required></label>
+            <label>Старая цена, ₸<input id="old" type="number" min="1" step="1" placeholder="Необязательно"></label>
+            <label>Остаток на складе<input id="stock" type="number" min="0" step="1" value="25" required></label>
+            <label>Рейтинг (0–5)<input id="rating" type="number" min="0" max="5" step="0.1" value="0" required></label>
+            <label>Количество отзывов<input id="reviews" type="number" min="0" step="1" value="0" required></label>
+            <label>Фото товара — JPG, PNG или WebP до 5 МБ<input id="photoFile" type="file" accept="image/jpeg,image/png,image/webp"><input id="photo" type="hidden"><img id="photoPreview" alt="Предпросмотр фото товара" hidden></label>
+          </div>
+          <div class="actions"><button type="submit" id="saveButton">Добавить товар</button><button type="button" class="secondary" id="cancelButton" hidden>Отмена</button></div>
+          <p id="message" role="status"></p>
+        </form>
+        <section class="panel">
+          <h2>Товары каталога</h2>
+          <div class="table-wrap"><table>
+            <thead><tr><th>ID</th><th>Название</th><th>Категория</th><th>Цена</th><th>Остаток</th><th>Действия</th></tr></thead>
+            <tbody id="products"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <div id="ordersTab" hidden>
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+            <h2 style="margin:0">Заказы покупателей</h2>
+            <button type="button" class="secondary" id="refreshOrdersBtn">Обновить</button>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>ID</th><th>Покупатель</th><th>Состав</th><th>Адрес</th><th>Сумма</th><th>Статус</th></tr></thead>
+            <tbody id="ordersBody"></tbody>
+          </table></div>
+        </section>
+      </div>
+
+      <div id="sqlTab" hidden>
+        <section class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+            <h2 style="margin:0">Структура PostgreSQL (<span id="dbEngine">—</span>)</h2>
+            <button type="button" class="secondary" id="refreshAnalyticsBtn">Обновить</button>
+          </div>
+          <div class="meta-grid">
+            <div class="meta-box"><h3>Таблицы БД</h3><div id="metaTables"></div></div>
+            <div class="meta-box"><h3>Внешние ключи (FOREIGN KEY)</h3><div id="metaFks"></div></div>
+            <div class="meta-box"><h3>Представления (VIEW)</h3><div id="metaViews"></div></div>
+            <div class="meta-box"><h3>Триггеры (TRIGGER)</h3><div id="metaTriggers"></div></div>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Аналитические SQL-запросы (JOIN, GROUP BY, CTE, Window, VIEW)</h2>
+          <label>Выберите запрос<select id="presetSelect"></select></label>
+          <pre class="sql-code" id="presetSql"></pre>
+          <div class="table-wrap"><table id="presetTable"></table></div>
+        </section>
+      </div>
     </section>
   </main>
+<div id="site-footer"></div>
+<script src="/js/i18n.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/site-shell.js"></script>
 <script>
   const $ = selector => document.querySelector(selector);
-  const WORDS = {
-    'Язык':['Тіл','Language'], 'Управление товарами':['Тауарларды басқару','Manage products'],
-    'Каталог TechShop · CRUD':['TechShop каталогы · CRUD','TechShop catalog · CRUD'],
-    '← Вернуться в магазин':['← Дүкенге оралу','← Back to store'], 'Добавить товар':['Тауар қосу','Add product'],
-    'Изменить товар':['Тауарды өзгерту','Edit product'], 'Название (RU)':['Атауы (RU)','Name (RU)'],
-    'Название на казахском (KK)':['Қазақша атауы (KK)','Kazakh name (KK)'],
-    'Название на английском (EN)':['Ағылшынша атауы (EN)','English name (EN)'],
-    'Категория':['Санат','Category'], 'Бренд':['Бренд','Brand'], 'Цена, ₸':['Бағасы, ₸','Price, ₸'],
-    'Смартфоны':['Смартфондар','Smartphones'], 'Ноутбуки':['Ноутбуктер','Laptops'], 'Телевизоры':['Теледидарлар','TVs'],
-    'Бытовая техника':['Тұрмыстық техника','Home appliances'], 'Наушники':['Құлаққаптар','Headphones'], 'Игры':['Ойындар','Games'],
-    'Старая цена, ₸':['Ескі бағасы, ₸','Old price, ₸'], 'Необязательно':['Міндетті емес','Optional'],
-    'Рейтинг (0–5)':['Рейтинг (0–5)','Rating (0–5)'], 'Количество отзывов':['Пікір саны','Review count'],
-    'Фото: имя файла или HTTPS-ссылка':['Фото: файл атауы немесе HTTPS-сілтемесі','Photo: file name or HTTPS URL'],
-    'Например, фото.jpg':['Мысалы, photo.jpg','For example, photo.jpg'],
-    'Сохранить изменения':['Өзгерістерді сақтау','Save changes'], 'Отмена':['Болдырмау','Cancel'],
-    'Товары каталога':['Каталог тауарлары','Catalog products'], 'ID':['ID','ID'], 'Название':['Атауы','Name'],
-    'Действия':['Әрекеттер','Actions'], 'Изменить':['Өзгерту','Edit'], 'Удалить':['Жою','Delete'],
-    'Сначала войдите в аккаунт администратора через магазин.':['Алдымен дүкен арқылы әкімші аккаунтына кіріңіз.','Log in with an administrator account through the store first.'],
-    'Управлять товарами может только администратор.':['Тауарларды тек әкімші басқара алады.','Only an administrator can manage products.'],
-    'Войдите в аккаунт заново':['Аккаунтқа қайта кіріңіз','Please sign in again'],
-    'Не удалось выполнить запрос':['Сұрауды орындау мүмкін болмады','Could not complete the request'],
-    'Товар добавлен.':['Тауар қосылды.','Product added.'], 'Товар обновлён.':['Тауар жаңартылды.','Product updated.'],
-    'Удалить товар':['Тауарды жою','Delete product'],
-    'Укажите название товара (до 200 символов)':['Тауар атауын енгізіңіз (200 таңбаға дейін)','Enter a product name (up to 200 characters)'],
-    'Укажите названия на казахском и английском языках':['Қазақша және ағылшынша атауларды енгізіңіз','Enter the Kazakh and English product names'],
-    'Переведённые названия: максимум 200 символов':['Аударылған атаулар: ең көбі 200 таңба','Translated names: up to 200 characters'],
-    'Выберите категорию из списка':['Тізімнен санатты таңдаңыз','Choose a category from the list'],
-    'Выберите тип товара из списка':['Тізімнен тауар түрін таңдаңыз','Choose a product type from the list'],
-    'Тип товара не соответствует категории':['Тауар түрі санатқа сәйкес емес','Product type does not match its category'],
-    'Выберите бренд из списка':['Тізімнен бренд таңдаңыз','Choose a brand from the list'],
-    'Ссылка на фото слишком длинная или имеет неверный формат':['Фото сілтемесі тым ұзын немесе пішімі қате','Photo link is too long or has an invalid format'],
-    'Цена должна быть целым числом больше нуля':['Баға нөлден үлкен бүтін сан болуы керек','Price must be a positive whole number'],
-    'Старая цена должна быть не меньше текущей':['Ескі баға ағымдағы бағадан төмен болмауы керек','Old price must be at least the current price'],
-    'Рейтинг должен быть от 0 до 5':['Рейтинг 0 мен 5 аралығында болуы керек','Rating must be between 0 and 5'],
-    'Число отзывов не может быть отрицательным':['Пікір саны теріс болмауы керек','Review count cannot be negative'],
-    'Не удалось добавить товар':['Тауарды қосу мүмкін болмады','Could not add product'],
-    'Не удалось изменить товар':['Тауарды өзгерту мүмкін болмады','Could not update product'],
-    'Не удалось удалить товар':['Тауарды жою мүмкін болмады','Could not delete product'],
-    'Товар не найден':['Тауар табылмады','Product not found'],
-    'Управление каталогом доступно только администратору':['Каталогты тек әкімші басқара алады','Only an administrator can manage the catalog'],
-    'Не удалось загрузить каталог':['Каталогты жүктеу мүмкін болмады','Could not load the catalog']
-  };
   let currentLanguage = ['ru','kk','en'].includes(localStorage.getItem('ts_lang')) ? localStorage.getItem('ts_lang') : 'ru';
-  const t = source => currentLanguage === 'ru' ? source : (WORDS[source]?.[currentLanguage === 'kk' ? 0 : 1] || source);
-  const originalTextNodes = new WeakMap();
+  const t = source => window.TechShopI18n.t(source);
   let deniedMessage = '';
   function applyLanguage() {
     document.documentElement.lang = currentLanguage;
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node.parentElement?.closest('script,style')) continue;
-      if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
-      const original = originalTextNodes.get(node), trimmed = original.trim();
-      if (!trimmed) continue;
-      const start = original.indexOf(trimmed);
-      node.nodeValue = original.slice(0,start) + t(trimmed) + original.slice(start + trimmed.length);
-    }
+    window.TechShopI18n.translateDocument();
     $('#languagePicker').value = currentLanguage;
     $('#languagePicker').setAttribute('aria-label', t('Язык'));
     const selected = $('#cat').value, selectedBrand = $('#brand').value;
-    $('#cat').innerHTML = CATEGORIES.map(c => `<option value="${c.name}">${t(c.name)}</option>`).join('');
+    $('#cat').innerHTML = CATEGORIES.map(c => `<option value="${esc(c.name)}">${esc(t(c.name))}</option>`).join('');
     $('#cat').value = selected;
-    $('#brand').innerHTML = BRANDS.map(b => `<option value="${b}">${b}</option>`).join('');
+    $('#brand').innerHTML = BRANDS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
     $('#brand').value = selectedBrand;
-    $('#photo').placeholder = t('Например, фото.jpg');
+    $('#old').placeholder = t('Необязательно');
     syncEditorLabels(); renderProducts();
     if (deniedMessage) $('#denied').textContent = t(deniedMessage);
   }
   $('#languagePicker').addEventListener('change', event => {
-    currentLanguage = event.target.value; localStorage.setItem('ts_lang', currentLanguage); applyLanguage();
+    currentLanguage = event.target.value; window.TechShopI18n.setLanguage(currentLanguage); applyLanguage();
   });
+  window.addEventListener('techshop:languagechange', () => { currentLanguage = window.TechShopI18n.getLanguage(); applyLanguage(); });
   const CATEGORIES = [
     { name:'Смартфоны', type:'phone' }, { name:'Ноутбуки', type:'laptop' }, { name:'Телевизоры', type:'tv' },
     { name:'Бытовая техника', type:'washer' }, { name:'Наушники', type:'headphones' }, { name:'Игры', type:'gamepad' }
   ];
   const BRANDS = ['apple','samsung','sony','lg','xiaomi','asus','bosch','playstation'];
-  const token = sessionStorage.getItem('ts_token');
+  const {token: getToken, esc, money, api: commonApi} = window.TechShop;
+  const token = getToken();
   let products = [];
-  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const money = value => new Intl.NumberFormat(currentLanguage === 'kk' ? 'kk-KZ' : currentLanguage === 'en' ? 'en-US' : 'ru-RU').format(Number(value)) + ' ₸';
   const productName = p => (currentLanguage === 'kk' && p.name_kk) || (currentLanguage === 'en' && p.name_en) || p.name;
-  $('#cat').innerHTML = CATEGORIES.map(c => `<option value="${c.name}">${t(c.name)}</option>`).join('');
-  $('#brand').innerHTML = BRANDS.map(b => `<option value="${b}">${b}</option>`).join('');
+  $('#cat').innerHTML = CATEGORIES.map(c => `<option value="${esc(c.name)}">${esc(t(c.name))}</option>`).join('');
+  $('#brand').innerHTML = BRANDS.map(b => `<option value="${esc(b)}">${esc(b)}</option>`).join('');
 
   async function api(url, options = {}) {
-    const response = await fetch(url, {
-      ...options,
-      headers: { 'Content-Type':'application/json', Authorization:`Bearer ${token}`, ...(options.headers || {}) }
-    });
-    const data = await response.json().catch(() => ({}));
-    if (response.status === 401) {
-      sessionStorage.removeItem('ts_token'); localStorage.removeItem('ts_current');
-      location.href = '/';
-      throw new Error('Войдите в аккаунт заново');
+    try { return await commonApi(url, {...options, headers:{Authorization:`Bearer ${token}`,...(options.headers||{})}}); }
+    catch (error) {
+      if (error.status === 401) { sessionStorage.removeItem('ts_token'); localStorage.removeItem('ts_current'); location.href='/'; }
+      throw error;
     }
-    if (!response.ok) throw new Error(data.error || 'Не удалось выполнить запрос');
-    return data;
   }
 
   async function start() {
@@ -179,7 +183,7 @@
       const user = await api('/api/me');
       if (user.role !== 'admin') { showDenied('Управлять товарами может только администратор.'); return; }
       $('#workspace').hidden = false;
-      await loadProducts();
+      await Promise.all([loadProducts(), loadOrders(), loadAnalytics()]);
     } catch (e) {
       if ($('#denied').hidden) showDenied(e.message);
     }
@@ -190,17 +194,91 @@
   }
 
   async function loadProducts() {
-    products = await api('/api/products');
+    $('#products').innerHTML = `<tr><td colspan="6">${esc(t('Загрузка каталога…'))}</td></tr>`;
+    const result = await api('/api/products?pageSize=48');
+    products = result.items || [];
     renderProducts();
   }
 
   function renderProducts() {
     if (!$('#products')) return;
-    $('#products').innerHTML = products.map(p => `<tr>
-      <td>${p.id}</td><td>${esc(productName(p))}</td><td>${esc(t(p.cat))}</td><td>${money(p.price)}</td>
+    $('#products').innerHTML = products.length ? products.map(p => `<tr>
+      <td>${p.id}</td><td>${esc(productName(p))}</td><td>${esc(t(p.cat))}</td><td>${money(p.price)}</td><td>${p.stock ?? 25}</td>
       <td class="actions-cell"><button type="button" class="secondary" data-edit="${p.id}">${t('Изменить')}</button><button type="button" class="danger" data-delete="${p.id}">${t('Удалить')}</button></td>
-    </tr>`).join('');
+    </tr>`).join('') : `<tr><td colspan="6">${esc(t('Товаров пока нет'))}</td></tr>`;
   }
+
+  let analyticsData = null;
+  async function loadOrders() {
+    const body = $('#ordersBody');
+    if (!body) return;
+    try {
+      const orders = await api('/api/orders?all=1');
+      const statuses = ['new', 'paid', 'shipped', 'delivered', 'cancelled'];
+      body.innerHTML = orders.length ? orders.map(o => `<tr>
+        <td>#${o.id}</td>
+        <td>${esc(o.customer_name)}<br><small style="color:var(--muted)">${esc(o.customer_login)}</small></td>
+        <td>${o.items.map(it => `${esc(it.product_name)} × ${it.qty}`).join('<br>')}</td>
+        <td>${esc(o.shipping_address || '—')}</td>
+        <td>${money(o.total_price)}</td>
+        <td><select class="inline-select" data-order-status="${o.id}">${statuses.map(s => `<option value="${s}" ${s === o.status ? 'selected' : ''}>${t(s)}</option>`).join('')}</select></td>
+      </tr>`).join('') : `<tr><td colspan="6" style="color:var(--muted)">${t('Заказов пока нет')}</td></tr>`;
+    } catch (e) {
+      body.innerHTML = `<tr><td colspan="6" style="color:#fca5a5">${esc(t(e.message))}</td></tr>`;
+    }
+  }
+
+  async function loadAnalytics() {
+    try {
+      analyticsData = await api('/api/analytics');
+      $('#dbEngine').textContent = analyticsData.engine;
+      const m = analyticsData.metadata;
+      $('#metaTables').innerHTML = m.tables.map(r => `<div><b>${esc(r.table_name)}</b> — ${esc(r.total_size)}</div>`).join('') || '—';
+      $('#metaFks').innerHTML = m.foreignKeys.map(f => `<div><code>${esc(f.source_table)}.${esc(f.source_column)}</code> → <code>${esc(f.target_table)}.${esc(f.target_column)}</code></div>`).join('') || '—';
+      $('#metaViews').innerHTML = m.views.map(v => `<div><code>${esc(v.view_name)}</code></div>`).join('') || '—';
+      $('#metaTriggers').innerHTML = m.triggers.map(tr => `<div><code>${esc(tr.trigger_name)}</code> (${esc(tr.timing)} ${esc(tr.event)} ON <code>${esc(tr.table_name)}</code>)</div>`).join('') || '—';
+      const sel = $('#presetSelect');
+      const prev = sel.value;
+      sel.innerHTML = analyticsData.presets.map(p => `<option value="${esc(p.key)}">${esc(p.title)}</option>`).join('');
+      if (prev && analyticsData.presets.some(p => p.key === prev)) sel.value = prev;
+      renderPreset();
+    } catch (e) {
+      $('#dbEngine').textContent = t(e.message);
+    }
+  }
+
+  function renderPreset() {
+    if (!analyticsData) return;
+    const preset = analyticsData.presets.find(p => p.key === $('#presetSelect').value) || analyticsData.presets[0];
+    if (!preset) return;
+    $('#presetSql').textContent = preset.sql;
+    const rows = preset.rows || [];
+    if (!rows.length) {
+      $('#presetTable').innerHTML = `<tbody><tr><td style="color:var(--muted)">${t('Нет строк')}</td></tr></tbody>`;
+      return;
+    }
+    const cols = Object.keys(rows[0]);
+    $('#presetTable').innerHTML = `<thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>`
+      + `<tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${esc(r[c] ?? '—')}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  }
+
+  document.querySelectorAll('[data-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('[data-tab]').forEach(b => { b.classList.toggle('active', b === btn); b.classList.toggle('secondary', b !== btn); });
+      ['catalogTab', 'ordersTab', 'sqlTab'].forEach(id => { document.getElementById(id).hidden = id !== btn.dataset.tab; });
+    });
+  });
+  $('#ordersBody').addEventListener('change', async e => {
+    const sel = e.target.closest('[data-order-status]');
+    if (!sel) return;
+    try {
+      await api(`/api/orders/${sel.dataset.orderStatus}/status`, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+      await Promise.all([loadProducts(), loadAnalytics()]);
+    } catch (err) { alert(t(err.message)); await loadOrders(); }
+  });
+  $('#refreshOrdersBtn').addEventListener('click', loadOrders);
+  $('#refreshAnalyticsBtn').addEventListener('click', loadAnalytics);
+  $('#presetSelect').addEventListener('change', renderPreset);
 
   let lastMessage = '';
   function showMessage(message, error = false) {
@@ -216,7 +294,8 @@
   }
 
   function resetForm() {
-    $('#productForm').reset(); $('#productId').value = ''; $('#rating').value = 0; $('#reviews').value = 0;
+    $('#productForm').reset(); $('#productId').value = ''; $('#stock').value = 25; $('#rating').value = 0; $('#reviews').value = 0;
+    $('#photo').value = ''; $('#photoPreview').removeAttribute('src'); $('#photoPreview').hidden = true;
     $('#formTitle').textContent = t('Добавить товар'); $('#saveButton').textContent = t('Добавить товар');
     $('#cancelButton').hidden = true; lastMessage = ''; $('#message').textContent = ''; $('#message').classList.remove('error');
   }
@@ -225,11 +304,23 @@
     event.preventDefault();
     const category = CATEGORIES.find(c => c.name === $('#cat').value);
     const id = $('#productId').value;
+    let photo = $('#photo').value || null;
+    const selectedPhoto = $('#photoFile').files[0];
+    if (selectedPhoto) {
+      const formData = new FormData(); formData.append('photo', selectedPhoto);
+      try {
+        const uploadResponse = await fetch('/api/uploads/products', {method:'POST', headers:{Authorization:`Bearer ${token}`}, body:formData});
+        const uploadData = await uploadResponse.json().catch(() => ({}));
+        if (!uploadResponse.ok) { showMessage(uploadData.error || 'Не удалось загрузить изображение', true); return; }
+        photo = uploadData.url;
+      } catch { showMessage('Не удалось загрузить изображение', true); return; }
+    }
     const product = {
       name:$('#name').value.trim(), name_kk:$('#nameKk').value.trim(), name_en:$('#nameEn').value.trim(),
+      description:$('#description').value.trim(), description_kk:$('#descriptionKk').value.trim(), description_en:$('#descriptionEn').value.trim(),
       cat:category.name, type:category.type, brand:$('#brand').value,
       price:Number($('#price').value), old:$('#old').value === '' ? null : Number($('#old').value),
-      rating:Number($('#rating').value), reviews:Number($('#reviews').value), photo:$('#photo').value.trim() || null
+      stock:Number($('#stock').value), rating:Number($('#rating').value), reviews:Number($('#reviews').value), photo
     };
     try {
       await api(id ? `/api/products/${id}` : '/api/products', {
@@ -246,9 +337,11 @@
     if (edit) {
       const p = products.find(item => item.id === Number(edit.dataset.edit));
       if (!p) return;
-      $('#productId').value = p.id; $('#name').value = p.name; $('#nameKk').value = p.name_kk || ''; $('#nameEn').value = p.name_en || ''; $('#cat').value = p.cat;
+      $('#productId').value = p.id; $('#name').value = p.name; $('#nameKk').value = p.name_kk || ''; $('#nameEn').value = p.name_en || '';
+      $('#description').value = p.description || ''; $('#descriptionKk').value = p.description_kk || ''; $('#descriptionEn').value = p.description_en || ''; $('#cat').value = p.cat;
       $('#brand').value = p.brand; $('#price').value = p.price; $('#old').value = p.old ?? '';
-      $('#rating').value = p.rating; $('#reviews').value = p.reviews; $('#photo').value = p.photo || '';
+      $('#stock').value = p.stock ?? 25; $('#rating').value = p.rating; $('#reviews').value = p.reviews; $('#photo').value = p.photo || '';
+      $('#photoFile').value = ''; $('#photoPreview').src = p.photo ? (/^https?:\/\//i.test(p.photo) || p.photo.startsWith('/uploads/') || p.photo.startsWith('/products/') ? p.photo : `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(p.photo.replace(/ /g, '_'))}?width=500`) : ''; $('#photoPreview').hidden = !p.photo;
       $('#formTitle').textContent = t('Изменить товар'); $('#saveButton').textContent = t('Сохранить изменения');
       $('#cancelButton').hidden = false; showMessage('');
       window.scrollTo({ top:0, behavior:'smooth' });
@@ -263,7 +356,16 @@
   });
 
   $('#cancelButton').addEventListener('click', resetForm);
+  $('#photoFile').addEventListener('change', () => {
+    const file = $('#photoFile').files[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024 || !['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      $('#photoFile').value = ''; showMessage('Выберите JPG, PNG или WebP до 5 МБ', true); return;
+    }
+    $('#photoPreview').src = URL.createObjectURL(file); $('#photoPreview').hidden = false;
+  });
   applyLanguage();
+  window.TechShopI18n.ready.then(() => { currentLanguage = window.TechShopI18n.getLanguage(); applyLanguage(); });
   start();
 </script>
 </body>

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-title="TechShop — магазин электроники и бытовой техники">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="/css/site-shell.css">
   <title>TechShop — магазин электроники и бытовой техники</title>
   <style>
     :root { --main:#14b8a6; --main-d:#0f9488; --accent:#f97316; --bg:#000; --panel:#141414; --text:#f3f4f6; --muted:#9ca3af; --line:#2a2a2a; }
@@ -152,6 +153,8 @@
       .products { grid-template-columns:repeat(2,1fr); } .head { flex-wrap:wrap; } .search { order:5; flex-basis:100%; }
       .hero { height:240px; } .slide { padding:0 24px; } .promo form { flex-direction:column; width:100%; } .promo input { width:100%; }
     }
+    @media (max-width:600px) { .catalog-filters { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media (max-width:360px) { .wrap { padding:0 10px; } .products { grid-template-columns:1fr; } .catalog-filters { grid-template-columns:1fr; } .catalog-filter-submit { width:100%; } .card { padding:12px; } }
   
     .brand img, .brandrow img { filter:invert(1); }
     .card .img-wrap { background:#f3f4f6; }
@@ -165,47 +168,33 @@
     .gate-hint { display:none; color:var(--muted); font-size:14px; margin-bottom:14px; }
     .gate .gate-hint { display:block; }
     #authForm .buy { color:#fff; }
+    .stock-line { font-size:12px; color:var(--muted); }
+    .rating-btn { background:none; border:none; color:var(--muted); font-size:12px; text-align:left; padding:0; }
+    .rating-btn:hover { color:var(--main); text-decoration:underline; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:65; padding:16px; }
+    .modal-box { background:var(--panel); border:1px solid var(--line); border-radius:14px; width:min(560px,100%); max-height:85vh; overflow:auto; padding:22px; position:relative; display:flex; flex-direction:column; gap:12px; }
+    .modal-head { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    .modal-head button { border:none; background:none; color:var(--muted); font-size:20px; }
+    .field-input { width:100%; padding:10px 12px; border:1px solid #333; background:#0b0b0b; color:var(--text); border-radius:8px; font:inherit; }
+    .order-card { border:1px solid var(--line); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:6px; font-size:13px; background:#0d0d0d; }
+    .order-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:bold; }
+    .status-pill { padding:2px 8px; border-radius:999px; font-size:11px; background:#1f2937; color:#93c5fd; text-transform:uppercase; }
+    .review-item { border-bottom:1px solid var(--line); padding:8px 0; font-size:13px; }
+    .catalog-filters { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; align-items:end; margin:0 0 16px; padding:14px; border:1px solid var(--line); border-radius:10px; background:#0d0d0d; }
+    .catalog-filters label { display:flex; flex-direction:column; gap:5px; color:var(--muted); font-size:12px; }
+    .catalog-filters input,.catalog-filters select,.catalog-filter-submit,.catalog-pagination button { min-width:0; min-height:40px; padding:8px 10px; border:1px solid #444; border-radius:7px; background:#111; color:var(--text); }
+    .catalog-filters .stock-filter { flex-direction:row; align-items:center; min-height:40px; color:var(--text); }
+    .catalog-filter-submit,.catalog-pagination button { border:0; background:var(--main); color:#001b18; font-weight:bold; cursor:pointer; }
+    .catalog-pagination { display:flex; justify-content:center; align-items:center; gap:16px; margin:18px 0; }
+    .catalog-pagination button:disabled { opacity:.5; cursor:not-allowed; }
+    .catalog-skeleton { height:320px; border-radius:12px; background:linear-gradient(100deg,#171717 30%,#252525 45%,#171717 60%); background-size:200% 100%; animation:skeleton 1.2s infinite; }
+    @keyframes skeleton { to { background-position-x:-200%; } }
+    :focus-visible { outline:3px solid #2dd4bf; outline-offset:3px; }
   </style>
 </head>
-<body>
+<body data-page="store">
 
-<div class="topbar">
-  <div class="wrap">
-    <div>📍 Город: <b>Алматы</b></div>
-    <div class="links">
-      <a href="#">Магазины</a><a href="#">Доставка и оплата</a><a href="#">Рассрочка</a><a href="#">Помощь</a>
-      <a href="tel:+77079683226">📞 +7 707 968 3226</a>
-      <select class="language-picker" id="languagePicker" aria-label="Язык"><option value="ru">Русский</option><option value="kk">Қазақша</option><option value="en">English</option></select>
-      <span class="auth" id="authBar"></span>
-    </div>
-  </div>
-</div>
-
-<header>
-  <div class="wrap head">
-    <a href="#" class="logo">Tech<span>Shop</span></a>
-    <button class="catalog-btn" onclick="document.querySelector('nav').scrollIntoView({behavior:'smooth'})">☰ Каталог</button>
-    <form class="search" onsubmit="event.preventDefault(); search()">
-      <input id="q" type="search" placeholder="Поиск по товарам: смартфоны, ноутбуки, телевизоры...">
-      <button type="submit">🔍</button>
-    </form>
-    <div class="icons">
-      <button class="icon"><b>♡</b><span>Избранное</span><i class="badge" id="favBadge">0</i></button>
-      <button class="icon" id="openCart"><b>🛒</b><span>Корзина</span><i class="badge" id="cartBadge">0</i></button>
-    </div>
-  </div>
-  <nav>
-    <div class="wrap">
-      <a href="#" class="sale">🔥 Акции</a>
-      <a href="#" data-cat="Смартфоны">Смартфоны</a>
-      <a href="#" data-cat="Ноутбуки">Ноутбуки</a>
-      <a href="#" data-cat="Телевизоры">Телевизоры</a>
-      <a href="#" data-cat="Бытовая техника">Бытовая техника</a>
-      <a href="#" data-cat="Наушники">Наушники</a>
-      <a href="#" data-cat="Игры">Игры и консоли</a>
-    </div>
-  </nav>
-</header>
+<div id="site-header"></div>
 
 <main class="wrap">
   <div class="hero" id="hero">
@@ -228,9 +217,19 @@
   </section>
 
   <section id="catalog">
-    <div class="sec-head"><h2 id="catTitle">Хиты продаж</h2><a href="#" id="resetCat">Показать все</a></div>
+    <div class="sec-head"><h2 id="catTitle">Хиты продаж</h2><a href="#catalog" id="resetCat">Показать все</a></div>
+    <form id="catalogFilters" class="catalog-filters">
+      <label>Категория<select id="filterCategory"><option value="">Все категории</option></select></label>
+      <label>Бренд<select id="filterBrand"><option value="">Все бренды</option></select></label>
+      <label>Цена от<input id="filterMin" type="number" min="0" inputmode="numeric"></label>
+      <label>Цена до<input id="filterMax" type="number" min="0" inputmode="numeric"></label>
+      <label>Сортировка<select id="filterSort"><option value="">По умолчанию</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="rating-desc">По рейтингу</option><option value="newest">Сначала новые</option><option value="name-asc">По названию</option></select></label>
+      <label class="stock-filter"><input id="filterStock" type="checkbox"> В наличии</label>
+      <button class="catalog-filter-submit" type="submit">Применить</button>
+    </form>
     <div class="products" id="products"></div>
-    <p id="empty" style="display:none;text-align:center;color:var(--muted);padding:30px">Ничего не найдено</p>
+    <p id="empty" role="status" aria-live="polite" style="display:none;text-align:center;color:var(--muted);padding:30px">Ничего не найдено</p>
+    <div class="catalog-pagination" id="catalogPagination" hidden><button type="button" id="prevPage">Назад</button><span id="pageInfo" aria-live="polite"></span><button type="button" id="nextPage">Далее</button></div>
   </section>
 
   <section>
@@ -248,27 +247,12 @@
   </section>
 </main>
 
-<footer>
-  <div class="wrap">
-    <div class="fcols">
-      <div><h4>TechShop</h4><p>Учебный пример интернет-магазина электроники. Названия брендов принадлежат их владельцам; цены и наличие условные.</p></div>
-      <div><h4>Покупателям</h4><ul><li><a href="#">Как сделать заказ</a></li><li><a href="#">Доставка</a></li><li><a href="#">Оплата и рассрочка</a></li><li><a href="#">Возврат</a></li></ul></div>
-      <div><h4>Компания</h4><ul><li><a href="#">О нас</a></li><li><a href="#">Магазины</a></li><li><a href="#">Вакансии</a></li><li><a href="#">Контакты</a></li></ul></div>
-      <div><h4>Контакты</h4><ul>
-        <li><a href="tel:+77079683226">📞 +7 707 968 3226</a></li>
-        <li><a href="mailto:heiwliker@gmail.com">✉️ heiwliker@gmail.com</a></li>
-        <li><a href="https://t.me/uslessxd" target="_blank" rel="noopener noreferrer">✈️ Telegram: @uslessxd</a></li>
-        <li>🕘 Ежедневно 09:00–21:00</li>
-      </ul></div>
-    </div>
-    <div class="copy">© 2026 TechShop. Учебный проект.</div>
-  </div>
-</footer>
+<div id="site-footer"></div>
 
-<div id="overlay">
+<div id="overlay" role="dialog" aria-modal="true" aria-labelledby="cartHeading">
   <div id="cartPanel">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <h2>Корзина</h2><button id="closeCart" style="border:none;background:none;font-size:22px">✕</button>
+      <h2 id="cartHeading">Корзина</h2><button id="closeCart" aria-label="Закрыть" data-i18n-aria="Закрыть" style="border:none;background:none;font-size:22px;color:var(--text)">✕</button>
     </div>
     <div id="cartItems"></div>
     <div class="crow" style="border:none"><b style="flex:1">Итого:</b><b id="cartTotal">0 ₸</b></div>
@@ -276,9 +260,27 @@
   </div>
 </div>
 
-<div id="authOverlay">
+<div id="reviewsOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reviewsTitle">
+  <div class="modal-box">
+    <div class="modal-head"><h2 id="reviewsTitle">Отзывы о товаре</h2><button type="button" aria-label="Закрыть" data-i18n-aria="Закрыть" onclick="closeReviews()">✕</button></div>
+    <p id="reviewEligibilityMessage" aria-live="polite"></p>
+    <form id="reviewForm" hidden style="display:flex;flex-direction:column;gap:8px">
+      <div style="display:flex;gap:8px;align-items:center">
+        <label for="revRating" style="font-size:13px;color:var(--muted)">Оценка</label>
+        <select id="revRating" class="field-input" style="width:auto">
+          <option value="5">5 ★</option><option value="4">4 ★</option><option value="3">3 ★</option><option value="2">2 ★</option><option value="1">1 ★</option>
+        </select>
+      </div>
+      <input id="revComment" class="field-input" type="text" minlength="3" maxlength="500" placeholder="Напишите ваш отзыв..." required>
+      <button class="buy" type="submit" style="margin-top:0">Отправить отзыв</button>
+    </form>
+    <div id="reviewsList"></div>
+  </div>
+</div>
+
+<div id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div id="authBox">
-    <button class="close" onclick="closeAuth()">✕</button>
+    <button class="close" aria-label="Закрыть" data-i18n-aria="Закрыть" onclick="closeAuth()">✕</button>
     <div class="gate-logo">Tech<span>Shop</span></div>
     <h2 id="authTitle">Регистрация</h2>
     <p class="gate-hint">Чтобы войти на сайт, зарегистрируйтесь или войдите в аккаунт.</p>
@@ -287,9 +289,9 @@
       <button type="button" id="tabLogin" onclick="setMode('login')">Вход</button>
     </div>
     <form id="authForm" autocomplete="on">
-      <div id="nameRow"><label for="aName">Имя</label><input id="aName" type="text" placeholder="Ваше имя"></div>
+      <div id="nameRow"><label for="aName">Имя</label><input id="aName" type="text" maxlength="100" placeholder="Ваше имя"></div>
       <label for="aLogin">Телефон или e-mail</label><input id="aLogin" type="text" inputmode="email" placeholder="+7 777 123 45 67 или example@mail.com" autocomplete="username" required>
-      <label for="aPass">Пароль</label><input id="aPass" type="password" placeholder="Минимум 6 символов" minlength="6" required>
+      <label for="aPass">Пароль</label><input id="aPass" type="password" data-i18n-placeholder="Минимум 8 символов" placeholder="Минимум 8 символов" minlength="8" maxlength="72" required>
       <div id="passRow"><label for="aPass2">Повторите пароль</label><input id="aPass2" type="password" placeholder="Повторите пароль"></div>
       <div id="authErr"></div>
       <button class="buy" type="submit" id="authSubmit">Зарегистрироваться</button>
@@ -298,342 +300,9 @@
 </div>
 <div class="toast" id="toast"></div>
 
-<script>
-  // ===== ИЛЛЮСТРАЦИИ ТОВАРОВ (встроенные SVG — всегда отображаются, интернет не нужен) =====
-  const ICONS = {
-    phone: `<svg viewBox="0 0 100 100"><rect x="29" y="6" width="42" height="88" rx="9" fill="#111827"/><rect x="32.5" y="10.5" width="35" height="79" rx="5.5" fill="#38bdf8"/><path d="M32.5 60 L67.5 36 V84 a5.5 5.5 0 0 1-5.5 5.5H38a5.5 5.5 0 0 1-5.5-5.5Z" fill="#0ea5e9"/><rect x="42" y="12.5" width="16" height="4" rx="2" fill="#111827"/></svg>`,
-    laptop: `<svg viewBox="0 0 120 100"><rect x="20" y="14" width="80" height="54" rx="5" fill="#1f2937"/><rect x="25" y="19" width="70" height="44" rx="2" fill="#60a5fa"/><path d="M25 50 L60 30 L95 44 V63 H25Z" fill="#3b82f6"/><path d="M8 72 H112 L106 82 a4 4 0 0 1-3.6 2H17.6a4 4 0 0 1-3.6-2Z" fill="#9ca3af"/><rect x="50" y="72" width="20" height="3" rx="1.5" fill="#6b7280"/></svg>`,
-    tv: `<svg viewBox="0 0 120 100"><rect x="8" y="14" width="104" height="62" rx="4" fill="#111827"/><rect x="12" y="18" width="96" height="54" rx="2" fill="#0ea5e9"/><path d="M12 56 L50 34 L78 50 L108 30 V72 H12Z" fill="#0f766e"/><circle cx="90" cy="30" r="6" fill="#fde68a"/><path d="M48 76 H72 L76 88 H44Z" fill="#6b7280"/><rect x="36" y="86" width="48" height="4" rx="2" fill="#4b5563"/></svg>`,
-    washer: `<svg viewBox="0 0 100 100"><rect x="20" y="6" width="60" height="88" rx="6" fill="#e5e7eb"/><rect x="20" y="6" width="60" height="18" rx="6" fill="#d1d5db"/><circle cx="32" cy="15" r="4" fill="#6b7280"/><rect x="42" y="12" width="28" height="6" rx="3" fill="#9ca3af"/><circle cx="50" cy="58" r="25" fill="#9ca3af"/><circle cx="50" cy="58" r="20" fill="#93c5fd"/><path d="M32 60 q9-8 18 0 t18 0 V70 a20 20 0 0 1-36 0Z" fill="#3b82f6"/></svg>`,
-    headphones: `<svg viewBox="0 0 100 100"><path d="M20 62 V50 a30 30 0 0 1 60 0 V62" fill="none" stroke="#111827" stroke-width="8" stroke-linecap="round"/><rect x="12" y="56" width="20" height="32" rx="9" fill="#374151"/><rect x="68" y="56" width="20" height="32" rx="9" fill="#374151"/><rect x="16" y="62" width="8" height="20" rx="4" fill="#9ca3af"/><rect x="76" y="62" width="8" height="20" rx="4" fill="#9ca3af"/></svg>`,
-    gamepad: `<svg viewBox="0 0 120 100"><path d="M34 30 H86 C100 30 108 44 112 62 C115 76 108 84 98 80 C90 77 86 66 78 66 H42 C34 66 30 77 22 80 C12 84 5 76 8 62 C12 44 20 30 34 30Z" fill="#e5e7eb" stroke="#9ca3af" stroke-width="2"/><rect x="27" y="45" width="16" height="5" rx="2" fill="#374151"/><rect x="32.5" y="39.5" width="5" height="16" rx="2" fill="#374151"/><circle cx="82" cy="42" r="4" fill="#ef4444"/><circle cx="92" cy="50" r="4" fill="#22c55e"/><circle cx="72" cy="50" r="4" fill="#3b82f6"/><circle cx="82" cy="58" r="4" fill="#facc15"/><circle cx="48" cy="62" r="7" fill="#374151"/><circle cx="72" cy="62" r="7" fill="#374151"/></svg>`,
-    card: `<svg viewBox="0 0 120 100"><rect x="10" y="22" width="100" height="62" rx="8" fill="#fff"/><rect x="10" y="36" width="100" height="12" fill="#1f2937"/><rect x="20" y="58" width="40" height="6" rx="3" fill="#9ca3af"/><rect x="20" y="70" width="24" height="6" rx="3" fill="#d1d5db"/><circle cx="88" cy="68" r="9" fill="#f97316"/><circle cx="98" cy="68" r="9" fill="#facc15" fill-opacity=".85"/></svg>`
-  };
-
-  // Реальные фото из Wikimedia Commons (свободные лицензии).
-  // Сначала грузится миниатюра, если не вышло — запасная ссылка, если и она не сработала — встроенная иллюстрация.
-  const HASH = {"IPhone_17_Pro_Max_(cropped).jpg": "3/3a", "DualSense_Edge_Controller.jpg": "a/ac", "Ordinateur_portable_asus.jpg": "7/70", "Samsung_Galaxy_Z_Fold_6.jpg": "5/5c", "LG_4K_Curved_OLED_TV_(15021278560).jpg": "2/29", "Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg": "c/c6", "Lavatrice_Bosch.JPG": "e/eb", "Xiaomi_15_Ultra.jpg": "8/87"};
-  const PHOTOS = {"iphone": "IPhone 17 Pro Max (cropped).jpg", "dualsense": "DualSense Edge Controller.jpg", "laptop": "Ordinateur portable asus.jpg", "fold": "Samsung Galaxy Z Fold 6.jpg", "lgtv": "LG 4K Curved OLED TV (15021278560).jpg", "sony": "Sony-WH-1000XM3-kabellose-Bluetooth-Noise-Cancelling-Kopfhoerer.4.jpg", "bosch": "Lavatrice Bosch.JPG", "xiaomi": "Xiaomi 15 Ultra.jpg"};   // имена файлов на Wikimedia Commons
-  const photoSrc = f => {
-    if (/^https?:\/\//i.test(f)) return [f, f];
-    const n = f.replace(/ /g,'_'), e = encodeURIComponent(n), hash = HASH[n];
-    const original = `https://commons.wikimedia.org/wiki/Special:FilePath/${e}?width=500`;
-    return [hash ? `https://upload.wikimedia.org/wikipedia/commons/thumb/${hash}/${e}/500px-${e}` : original, original];
-  };
-  function imgFail(img) {
-    if (!img.dataset.tried) { img.dataset.tried = 1; img.src = img.dataset.fb; }
-    else img.outerHTML = ICONS[img.dataset.type];
-  }
-  const attrEsc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const imgTag = (file, type, style = '') => { const [a, b] = photoSrc(file);
-    return `<img src="${attrEsc(a)}" data-fb="${attrEsc(b)}" data-type="${attrEsc(type)}" alt="" referrerpolicy="no-referrer" style="${attrEsc(style)}" onerror="imgFail(this)">`; };
-  const CAT_PHOTO = { phone:PHOTOS.fold, laptop:PHOTOS.laptop, tv:PHOTOS.lgtv, washer:PHOTOS.bosch, headphones:PHOTOS.sony, gamepad:PHOTOS.dualsense };
-  // слайды баннера: фото вместо иллюстрации (кроме карты)
-  document.querySelectorAll('[data-icon]').forEach(el => {
-    const t = el.dataset.icon;
-    el.innerHTML = CAT_PHOTO[t] ? imgTag(CAT_PHOTO[t], t, 'max-width:100%;max-height:100%;object-fit:contain;border-radius:10px;box-shadow:0 8px 18px rgba(0,0,0,.35)') : ICONS[t];
-  });
-
-  // ===== Каталог загружается из серверного API =====
-  // type — какая иллюстрация показывается; photo — необязательная ссылка на реальное фото (если не загрузится, остаётся иллюстрация)
-  const CATEGORIES = [
-    { name:'Смартфоны', type:'phone' }, { name:'Ноутбуки', type:'laptop' }, { name:'Телевизоры', type:'tv' },
-    { name:'Бытовая техника', type:'washer' }, { name:'Наушники', type:'headphones' }, { name:'Игры', type:'gamepad' },
-  ];
-  let PRODUCTS = [];
-  const BRANDS = [['apple','Apple'],['samsung','Samsung'],['sony','Sony'],['lg','LG'],['xiaomi','Xiaomi'],['asus','ASUS']];
-  const BRAND_NAME = { apple:'Apple', samsung:'Samsung', sony:'Sony', lg:'LG', xiaomi:'Xiaomi', asus:'ASUS', bosch:'Bosch', playstation:'PlayStation' };
-  const logo = b => `https://cdn.jsdelivr.net/npm/simple-icons@latest/icons/${b}.svg`;
-  const logoImg = (b, h) => `<img src="${logo(b)}" alt="${BRAND_NAME[b]}" onerror="this.replaceWith(document.createTextNode('${BRAND_NAME[b]}'))">`;
-
-  // картинка товара: реальное фото (если указано и загрузилось) или иллюстрация
-  const pic = p => p.photo ? imgTag(p.photo, p.type) : ICONS[p.type];
-
-  const $ = s => document.querySelector(s);
-  const WORDS = {
-    '📍 Город:':['📍 Қала:','📍 City:'], 'Алматы':['Алматы','Almaty'],
-    'Магазины':['Дүкендер','Stores'], 'Доставка и оплата':['Жеткізу және төлем','Delivery and payment'],
-    'Рассрочка':['Бөліп төлеу','Installments'], 'Помощь':['Көмек','Help'], 'Язык':['Тіл','Language'],
-    'Каталог':['Каталог','Catalog'], 'Избранное':['Таңдаулылар','Favorites'], 'Корзина':['Себет','Cart'],
-    '🔥 Акции':['🔥 Акциялар','🔥 Deals'], 'Смартфоны':['Смартфондар','Smartphones'],
-    'Ноутбуки':['Ноутбуктер','Laptops'], 'Телевизоры':['Теледидарлар','TVs'],
-    'Бытовая техника':['Тұрмыстық техника','Home appliances'], 'Наушники':['Құлаққаптар','Headphones'], 'Игры':['Ойындар','Games'],
-    'Игры и консоли':['Ойындар мен консольдер','Games and consoles'],
-    'Новые смартфоны':['Жаңа смартфондар','New smartphones'],
-    'Флагманы этого сезона с выгодой до 20% и бесплатной доставкой.':['Осы маусымның флагман смартфондары — 20%-ға дейін жеңілдік және тегін жеткізу.','This season’s flagship phones with up to 20% off and free delivery.'],
-    'Смотреть':['Қарау','Explore'], 'Рассрочка 0-0-12':['0-0-12 бөліп төлеу','0-0-12 installments'],
-    'Покупайте технику сейчас, платите по частям без переплат.':['Техниканы қазір алып, артық төлемсіз бөліп төлеңіз.','Get your device now and pay in installments with no extra charges.'],
-    'Выбрать товар':['Тауарды таңдау','Shop now'], 'Ноутбуки для учёбы':['Оқуға арналған ноутбуктер','Laptops for school'],
-    'Лёгкие и мощные модели для студентов и школьников.':['Оқушылар мен студенттерге арналған жеңіл әрі қуатты модельдер.','Lightweight, powerful models for students.'],
-    'Подобрать':['Таңдау','Find yours'], 'Быстрая доставка':['Жылдам жеткізу','Fast delivery'],
-    'от 1 дня по городу':['Қала ішінде 1 күннен бастап','From 1 day in the city'],
-    'Рассрочка и кредит':['Бөліп төлеу және несие','Installments and credit'],
-    'без переплат до 12 мес.':['12 айға дейін артық төлемсіз','Up to 12 months, no extra charges'],
-    'Гарантия качества':['Сапа кепілдігі','Quality guarantee'], 'официальная гарантия':['Ресми кепілдік','Official warranty'],
-    'Возврат 14 дней':['14 күн ішінде қайтару','14-day returns'], 'без лишних вопросов':['Артық сұрақсыз','No hassle'],
-    'Популярные категории':['Танымал санаттар','Popular categories'], 'Хиты продаж':['Сұраныстағы тауарлар','Best sellers'],
-    'Показать все':['Барлығын көрсету','Show all'], 'Ничего не найдено':['Ештеңе табылмады','No products found'],
-    'Популярные бренды':['Танымал брендтер','Popular brands'],
-    'Узнавайте об акциях первыми':['Акциялар туралы бірінші болып біліңіз','Be first to hear about deals'],
-    'Подпишитесь на рассылку и получите скидку 5% на первый заказ.':['Жаңалықтарға жазылып, алғашқы тапсырысқа 5% жеңілдік алыңыз.','Subscribe and get 5% off your first order.'],
-    'Ваш e-mail':['Электрондық поштаңыз','Your email'], 'Подписаться':['Жазылу','Subscribe'],
-    'Спасибо за подписку!':['Жазылғаныңызға рақмет!','Thanks for subscribing!'],
-    'Учебный пример интернет-магазина электроники. Названия брендов принадлежат их владельцам; цены и наличие условные.':['Электроника дүкенінің оқу жобасы. Бренд атаулары иелеріне тиесілі; бағалар мен тауардың болуы шартты.','Educational electronics store demo. Brand names belong to their owners; prices and availability are illustrative.'],
-    'Покупателям':['Сатып алушыларға','Customers'], 'Как сделать заказ':['Тапсырысты қалай беру керек','How to order'],
-    'Доставка':['Жеткізу','Shipping'], 'Оплата и рассрочка':['Төлем және бөліп төлеу','Payment and installments'],
-    'Возврат':['Қайтару','Returns'], 'Компания':['Компания','Company'], 'О нас':['Біз туралы','About us'],
-    'Вакансии':['Бос жұмыс орындары','Careers'], 'Контакты':['Байланыс','Contact'],
-    'Ежедневно 09:00–21:00':['Күн сайын 09:00–21:00','Daily 09:00–21:00'],
-    '© 2026 TechShop. Учебный проект.':['© 2026 TechShop. Оқу жобасы.','© 2026 TechShop. Student project.'],
-    'Итого:':['Барлығы:','Total:'], 'Оформить заказ':['Тапсырысты рәсімдеу','Checkout'],
-    'Регистрация':['Тіркелу','Sign up'], 'Вход':['Кіру','Log in'],
-    'Вход в аккаунт':['Аккаунтқа кіру','Sign in'],
-    'Чтобы войти на сайт, зарегистрируйтесь или войдите в аккаунт.':['Сайтқа кіру үшін тіркеліңіз немесе аккаунтыңызға кіріңіз.','Sign up or log in to continue.'],
-    'Имя':['Аты','Name'], 'Телефон или e-mail':['Телефон немесе e-mail','Phone or email'],
-    'Пароль':['Құпиясөз','Password'], 'Повторите пароль':['Құпиясөзді қайталаңыз','Repeat password'],
-    'Выйти':['Шығу','Log out'], 'Управление товарами':['Тауарларды басқару','Manage products'],
-    'Добавить в корзину':['Себетке қосу','Add to cart'], 'Товар добавлен в корзину':['Тауар себетке қосылды','Added to cart'],
-    'Корзина пуста':['Себет бос','Your cart is empty'], 'Заказ оформлен! Мы скоро свяжемся с вами.':['Тапсырыс қабылданды! Жақында хабарласамыз.','Order placed! We will contact you soon.'],
-    'Введите корректный номер телефона или e-mail':['Телефон нөмірін немесе e-mail мекенжайын дұрыс енгізіңіз','Enter a valid phone number or email'],
-    'Введите имя':['Атыңызды енгізіңіз','Enter your name'], 'Пароль должен быть не короче 6 символов':['Құпиясөз кемінде 6 таңбадан тұруы керек','Password must be at least 6 characters'],
-    'Пароли не совпадают':['Құпиясөздер сәйкес келмейді','Passwords do not match'],
-    'Заполните все поля (пароль от 6 символов)':['Барлық өрісті толтырыңыз (құпиясөз кемінде 6 таңба)','Complete all fields (password must be at least 6 characters)'],
-    'Этот номер/e-mail уже зарегистрирован':['Бұл нөмір/e-mail тіркелген','This phone/email is already registered'],
-    'Неверный номер/e-mail или пароль':['Нөмір/e-mail немесе құпиясөз қате','Incorrect phone/email or password'],
-    'Нет связи с сервером (запущен ли node server.js?)':['Серверге қосылу мүмкін емес (node server.js іске қосылды ма?)','Cannot connect to the server (is node server.js running?)'],
-    'Ошибка сервера':['Сервер қатесі','Server error'],
-    'Регистрация прошла успешно':['Тіркелу сәтті аяқталды','Registration successful'],
-    'С возвращением':['Қайта қош келдіңіз','Welcome back'],
-    'Не удалось загрузить каталог':['Каталогты жүктеу мүмкін болмады','Could not load the catalog'],
-    'Поиск по товарам: смартфоны, ноутбуки, телевизоры...':['Тауарларды іздеу: смартфондар, ноутбуктер, теледидарлар...','Search products: smartphones, laptops, TVs...'],
-    'Результаты':['Нәтижелер','Results'], 'мес.':['ай','mo.'], 'от':['бастап','from'],
-    'отзывов':['пікір','reviews'], 'отзыв':['пікір','review'], 'отзыва':['пікір','reviews'],
-    'Зарегистрируйтесь, чтобы управлять товарами.':['Тауарларды басқару үшін тіркеліңіз.','Sign in to manage products.']
-  };
-  const LANGUAGE_NAMES = { ru:'ru-RU', kk:'kk-KZ', en:'en-US' };
-  let currentLanguage = ['ru','kk','en'].includes(localStorage.getItem('ts_lang')) ? localStorage.getItem('ts_lang') : 'ru';
-  const t = source => currentLanguage === 'ru' ? source : (WORDS[source]?.[currentLanguage === 'kk' ? 0 : 1] || source);
-  const originalTextNodes = new WeakMap();
-  function applyLanguage() {
-    document.documentElement.lang = currentLanguage;
-    document.title = currentLanguage === 'en' ? 'TechShop — electronics and home appliances' : currentLanguage === 'kk' ? 'TechShop — электроника және тұрмыстық техника дүкені' : 'TechShop — магазин электроники и бытовой техники';
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node.parentElement?.closest('script,style')) continue;
-      if (!originalTextNodes.has(node)) originalTextNodes.set(node, node.nodeValue);
-      const original = originalTextNodes.get(node), trimmed = original.trim();
-      if (!trimmed) continue;
-      const start = original.indexOf(trimmed), end = start + trimmed.length;
-      node.nodeValue = original.slice(0, start) + t(trimmed) + original.slice(end);
-    }
-    $('#languagePicker').value = currentLanguage;
-    $('#languagePicker').setAttribute('aria-label', t('Язык'));
-    $('#q').placeholder = t('Поиск по товарам: смартфоны, ноутбуки, телевизоры...');
-    $('.promo input').placeholder = t('Ваш e-mail');
-    $('#aName').placeholder = t('Имя');
-    $('#aLogin').placeholder = currentLanguage === 'ru' ? '+7 777 123 45 67 или example@mail.com' : currentLanguage === 'kk' ? '+7 777 123 45 67 немесе example@mail.com' : '+7 777 123 45 67 or example@mail.com';
-    $('#aPass').placeholder = currentLanguage === 'ru' ? 'Минимум 6 символов' : currentLanguage === 'kk' ? 'Кемінде 6 таңба' : 'At least 6 characters';
-    $('#aPass2').placeholder = t('Повторите пароль');
-    if (typeof render === 'function' && PRODUCTS.length) { render(); updateCart(); }
-    if (typeof renderAuthBar === 'function') renderAuthBar();
-    if (typeof setMode === 'function') setMode(mode);
-  }
-  $('#languagePicker').addEventListener('change', event => {
-    currentLanguage = event.target.value; localStorage.setItem('ts_lang', currentLanguage); applyLanguage();
-  });
-  const fmt = n => new Intl.NumberFormat(LANGUAGE_NAMES[currentLanguage]).format(Number(n)) + ' ₸';
-  let activeCat = '', query = '';
-  let cart = {}, favs = new Set();
-
-  // ===== Категории =====
-  $('#cats').innerHTML = CATEGORIES.map(c => `<a href="#catalog" class="cat" data-cat="${c.name}"><div class="cat-icon-wrap">${imgTag(CAT_PHOTO[c.type], c.type, 'width:100%;height:100%;object-fit:cover;border-radius:50%')}</div>${t(c.name)}</a>`).join('');
-
-  // ===== Бренды =====
-  $('#brands').innerHTML = BRANDS.map(([b]) => `<div class="brand">${logoImg(b)}</div>`).join('');
-
-  // ===== Товары =====
-  const productName = p => (currentLanguage === 'kk' && p.name_kk) || (currentLanguage === 'en' && p.name_en) || p.name;
-  function reviewLabel(count) {
-    if (currentLanguage === 'kk') return 'пікір';
-    if (currentLanguage === 'en') return Number(count) === 1 ? 'review' : 'reviews';
-    const n = Number(count) % 100, last = n % 10;
-    return n > 10 && n < 20 ? 'отзывов' : last === 1 ? 'отзыв' : last >= 2 && last <= 4 ? 'отзыва' : 'отзывов';
-  }
-  function render() {
-    const list = PRODUCTS.filter(p =>
-      (!activeCat || p.cat === activeCat) &&
-      (!query || productName(p).toLowerCase().includes(query.toLowerCase()) || p.name.toLowerCase().includes(query.toLowerCase()))
-    );
-    $('#catTitle').textContent = activeCat ? t(activeCat) : (query ? `${t('Результаты')}: «${query}»` : t('Хиты продаж'));
-    $('#empty').style.display = list.length ? 'none' : 'block';
-    $('#products').innerHTML = list.map(p => {
-      const disc = p.old ? Math.round((1 - p.price / p.old) * 100) : 0;
-      return `
-      <div class="card">
-        ${disc ? `<span class="tag">−${disc}%</span>` : ''}
-        <button class="fav ${favs.has(p.id) ? 'on' : ''}" data-fav="${p.id}">${favs.has(p.id) ? '♥' : '♡'}</button>
-        <div class="img-wrap">${pic(p)}</div>
-        <div class="brandrow">${logoImg(p.brand)}<span>${BRAND_NAME[p.brand]}</span></div>
-        <h3>${esc(productName(p))}</h3>
-        <div class="rating">⭐ ${p.rating} · ${new Intl.NumberFormat(LANGUAGE_NAMES[currentLanguage]).format(p.reviews)} ${t(reviewLabel(p.reviews))}</div>
-        <div class="old">${p.old ? fmt(p.old) : ''}</div>
-        <div class="price">${fmt(p.price)}</div>
-        <div class="credit">${t('от')} ${fmt(Math.round(p.price / 12))} / ${t('мес.')}</div>
-        <button class="buy" data-add="${p.id}">${t('Добавить в корзину')}</button>
-      </div>`;
-    }).join('');
-  }
-
-  // ===== Клики =====
-  document.addEventListener('click', e => {
-    const catEl = e.target.closest('[data-cat]');
-    if (catEl) { e.preventDefault(); activeCat = catEl.dataset.cat; query = ''; $('#q').value = ''; render(); $('#catalog').scrollIntoView({behavior:'smooth'}); }
-    const add = e.target.closest('[data-add]');
-    if (add) { const id = +add.dataset.add; cart[id] = (cart[id] || 0) + 1; updateCart(); toast(t('Товар добавлен в корзину')); }
-    const fav = e.target.closest('[data-fav]');
-    if (fav) { const id = +fav.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); $('#favBadge').textContent = favs.size; $('#favBadge').style.display = favs.size ? 'block' : 'none'; render(); }
-  });
-  $('#resetCat').onclick = e => { e.preventDefault(); activeCat = ''; query = ''; $('#q').value = ''; render(); };
-  function search() { query = $('#q').value.trim(); activeCat = ''; render(); $('#catalog').scrollIntoView({behavior:'smooth'}); }
-
-  // ===== Корзина =====
-  function updateCart() {
-    Object.keys(cart).forEach(id => { if (!PRODUCTS.some(p => p.id == id)) delete cart[id]; });
-    const ids = Object.keys(cart);
-    const count = ids.reduce((s, id) => s + cart[id], 0);
-    $('#cartBadge').textContent = count; $('#cartBadge').style.display = count ? 'block' : 'none';
-    $('#cartItems').innerHTML = ids.length ? ids.map(id => {
-      const p = PRODUCTS.find(x => x.id == id);
-      return `<div class="crow"><div class="cart-img-wrap">${pic(p)}</div><span class="n">${esc(productName(p))}</span>
-        <button onclick="chg(${id},-1)">−</button>${cart[id]}<button onclick="chg(${id},1)">+</button>
-        <b>${fmt(p.price * cart[id])}</b></div>`;
-    }).join('') : `<p style="color:var(--muted);padding:20px 0">${t('Корзина пуста')}</p>`;
-    $('#cartTotal').textContent = fmt(ids.reduce((s, id) => s + PRODUCTS.find(x => x.id == id).price * cart[id], 0));
-  }
-  function chg(id, d) { cart[id] += d; if (cart[id] < 1) delete cart[id]; updateCart(); }
-  function checkout() {
-    if (!Object.keys(cart).length) return toast(t('Корзина пуста'));
-    cart = {}; updateCart(); $('#overlay').style.display = 'none'; toast(t('Заказ оформлен! Мы скоро свяжемся с вами.'));
-  }
-  function subscribe() { toast(t('Спасибо за подписку!')); }
-  $('#openCart').onclick = () => $('#overlay').style.display = 'flex';
-  $('#closeCart').onclick = () => $('#overlay').style.display = 'none';
-  $('#overlay').onclick = e => { if (e.target.id === 'overlay') $('#overlay').style.display = 'none'; };
-
-  // ===== Регистрация / вход =====
-  // Вход и регистрация проходят через API; краткоживущий токен хранится в sessionStorage.
-  let mode = 'reg';
-  const getUsers = () => { try { return JSON.parse(localStorage.getItem('ts_users') || '[]'); } catch { return []; } };
-  const getCur = () => { try { return JSON.parse(localStorage.getItem('ts_current') || 'null'); } catch { return null; } };
-  const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-  function renderAuthBar() {
-    const u = getCur();
-    $('#authBar').innerHTML = u
-      ? `${u.role === 'admin' ? `<a href="/admin.html">${t('Управление товарами')}</a>` : ''}<span>👤 <b>${esc(u.name)}</b></span><button type="button" onclick="logout()">${t('Выйти')}</button>`
-      : `<button type="button" onclick="openAuth('login')">${t('Вход')}</button><button type="button" class="reg" onclick="openAuth('reg')">${t('Регистрация')}</button>`;
-  }
-  function setMode(m) {
-    mode = m; const reg = m === 'reg';
-    $('#tabReg').classList.toggle('active', reg); $('#tabLogin').classList.toggle('active', !reg);
-    $('#authTitle').textContent = reg ? t('Регистрация') : t('Вход в аккаунт');
-    $('#nameRow').style.display = reg ? 'block' : 'none';
-    $('#passRow').style.display = reg ? 'block' : 'none';
-    $('#authSubmit').textContent = reg ? t('Регистрация') : t('Вход');
-    $('#authErr').textContent = '';
-  }
-  let locked = true;  // true — сайт закрыт, пока человек не войдёт
-  function openAuth(m) { setMode(m); $('#authOverlay').style.display = 'flex'; }
-  function closeAuth() { if (locked) return; $('#authOverlay').style.display = 'none'; $('#authForm').reset(); $('#authErr').textContent = ''; }
-  function lock(m) { locked = true; $('#authOverlay').classList.add('gate'); $('#authForm').reset(); openAuth(m || 'reg'); }
-  function unlock() { locked = false; $('#authOverlay').classList.remove('gate'); closeAuth(); }
-  function logout() { sessionStorage.removeItem('ts_token'); localStorage.removeItem('ts_current'); renderAuthBar(); lock('login'); }
-
-  // Определяем, что ввёл человек: e-mail или номер телефона (Казахстан/Россия: +7, 8 или 10 цифр)
-  function parseLogin(v) {
-    v = v.trim();
-    if (v.includes('@')) {
-      return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? { type:'email', value:v.toLowerCase() } : null;
-    }
-    let d = v.replace(/\D/g, '');
-    if (d.length === 11 && (d[0] === '8' || d[0] === '7')) d = '7' + d.slice(1);
-    else if (d.length === 10) d = '7' + d;
-    else if (d.length < 11 || d.length > 15) return null;
-    return { type:'phone', value:'+' + d };
-  }
-  const shown = l => l.type === 'phone' ? l.value.replace(/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/, '+7 $1 $2 $3 $4') : l.value;
-
-  $('#authForm').onsubmit = async e => {
-    e.preventDefault();
-    const name = $('#aName').value.trim(), pass = $('#aPass').value;
-    const login = parseLogin($('#aLogin').value), err = $('#authErr');
-    if (!login) return err.textContent = t('Введите корректный номер телефона или e-mail');
-    if (mode === 'reg') {
-      if (!name) return err.textContent = t('Введите имя');
-      if (pass.length < 6) return err.textContent = t('Пароль должен быть не короче 6 символов');
-      if (pass !== $('#aPass2').value) return err.textContent = t('Пароли не совпадают');
-    }
-    try {
-      const r = await fetch('/api/' + (mode === 'reg' ? 'register' : 'login'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, login: login.value, type: login.type, pass })
-      });
-      const data = await r.json();
-      if (!r.ok) return err.textContent = t(data.error);
-      sessionStorage.setItem('ts_token', data.token);
-      const { token, ...profile } = data;
-      localStorage.setItem('ts_current', JSON.stringify(profile));
-      toast((mode === 'reg' ? t('Регистрация прошла успешно') : t('С возвращением')) + ', ' + data.name + '!');
-    } catch { return err.textContent = t('Нет связи с сервером (запущен ли node server.js?)'); }
-    unlock(); renderAuthBar();
-  };
-  $('#authOverlay').onclick = e => { if (e.target.id === 'authOverlay' && !locked) closeAuth(); };
-
-  // ===== Слайдер =====
-  const slides = [...document.querySelectorAll('.slide')], dots = $('.dots'); let cur = 0, timer;
-  slides.forEach((_, i) => { const b = document.createElement('button'); b.onclick = () => go(i); dots.appendChild(b); });
-  function go(i) { cur = (i + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('active', k === cur)); [...dots.children].forEach((d, k) => d.classList.toggle('active', k === cur)); clearInterval(timer); timer = setInterval(() => go(cur + 1), 5000); }
-  go(0);
-
-  // ===== Уведомление =====
-  let tt; function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
-
-  async function loadCatalog() {
-    try {
-      const r = await fetch('/api/products');
-      if (!r.ok) throw new Error('Не удалось загрузить каталог');
-      PRODUCTS = await r.json();
-      render(); updateCart();
-    } catch (e) {
-      $('#empty').textContent = t(e.message);
-      $('#empty').style.display = 'block';
-    }
-  }
-  async function restoreSession() {
-    const token = sessionStorage.getItem('ts_token');
-    if (!token) {
-      localStorage.removeItem('ts_current');
-      renderAuthBar(); lock('reg');
-      return;
-    }
-    try {
-      const r = await fetch('/api/me', { headers: { Authorization: `Bearer ${token}` } });
-      if (!r.ok) throw new Error('Сеанс закончился');
-      localStorage.setItem('ts_current', JSON.stringify(await r.json()));
-      renderAuthBar(); unlock();
-    } catch {
-      sessionStorage.removeItem('ts_token');
-      localStorage.removeItem('ts_current');
-      renderAuthBar(); lock('login');
-    }
-  }
-  applyLanguage();
-  $('#authOverlay').classList.add('gate'); $('#authOverlay').style.display = 'flex';
-  loadCatalog();
-  restoreSession();
-  window.addEventListener('pageshow', () => { if (PRODUCTS.length) loadCatalog(); });
-</script>
+<script src="/js/i18n.js"></script>
+<script src="/js/common.js"></script>
+<script src="/js/site-shell.js"></script>
+<script src="/js/catalog.js"></script>
 </body>
 </html>
