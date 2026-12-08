@@ -1,0 +1,37 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/javascript-node:22-bookworm
+    volumes:
+      - ..:/workspaces/${localWorkspaceFolderBasename}:cached
+    command: sleep infinity
+    environment:
+      TECHSHOP_DB_HOST: db
+      TECHSHOP_DB_PORT: 5432
+      TECHSHOP_DB_NAME: techshop
+      TECHSHOP_DB_USER: postgres
+      TECHSHOP_DB_PASSWORD: codespaces-local-only
+      TECHSHOP_ADMIN_LOGIN: admin@example.com
+      TECHSHOP_TEST_ADMIN_DATABASE: postgres
+      TECHSHOP_REVIEWS_REQUIRE_PURCHASE: 'true'
+      PORT: 3000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: techshop
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: codespaces-local-only
+    volumes:
+      - techshop-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d techshop']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  techshop-postgres:

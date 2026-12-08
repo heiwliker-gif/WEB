@@ -1,6 +1,8 @@
 {
   "name": "TechShop",
-  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
   "postCreateCommand": "npm install",
   "forwardPorts": [3000],
   "portsAttributes": {

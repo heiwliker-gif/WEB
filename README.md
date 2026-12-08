@@ -20,6 +20,17 @@ npm start
 
 Откройте `http://localhost:3000`. В Codespaces запустите `npm start` и откройте предложенный порт 3000.
 
+### Запуск в GitHub Codespaces
+
+Файлы `.devcontainer/devcontainer.json` и `.devcontainer/compose.yaml` автоматически поднимают Node.js и отдельную PostgreSQL-базу для Codespaces. Пароль там предназначен только для изолированной учебной базы разработки; для реальной публикации сайта используйте отдельные секреты.
+
+1. Откройте [репозиторий TechShop](https://github.com/heiwliker-gif/WEB), нажмите **Code → Codespaces → Create codespace on main**.
+2. Дождитесь создания контейнера и завершения `npm install`.
+3. В терминале выполните `npm start`.
+4. Нажмите **Open in Browser** в уведомлении или откройте вкладку **Ports** и перейдите на порт `3000`.
+
+В Codespaces отдельный `.env` не требуется: параметры PostgreSQL задаёт конфигурация dev container. После изменения файлов dev container существующий Codespace нужно пересобрать либо создать новый.
+
 ## Возможности и страницы
 
 - `/` — каталог, серверный поиск, фильтры, сортировка и страницы товаров.
