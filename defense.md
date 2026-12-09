@@ -1,5 +1,9 @@
 # TechShop — шпаргалка к запуску и защите
 
+sudo apt-get update && sudo apt-get install -y postgresql-client
+
+PGPASSWORD="$TECHSHOP_DB_PASSWORD" psql -h "$TECHSHOP_DB_HOST" -U "$TECHSHOP_DB_USER" -d "$TECHSHOP_DB_NAME"
+
 ## Коротко о проекте
 
 TechShop — учебный интернет-магазин электроники. Проект показывает каталог, поиск, регистрацию и вход, избранное, оформление заказов, отзывы и CRUD-панель администратора. Онлайн-оплата не подключена.
