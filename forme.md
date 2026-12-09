@@ -9,6 +9,10 @@
 sh
 PGPASSWORD="$TECHSHOP_DB_PASSWORD" psql -h "$TECHSHOP_DB_HOST" -U "$TECHSHOP_DB_USER" -d "$TECHSHOP_DB_NAME"
 
+.
+
+sudo apt-get update && sudo apt-get install -y postgresql-client
+
 Появится приглашение techshop=#. Предупреждение про версии 15 и 19 игнорируй.
 
 2. Отключи пейджер:
@@ -39,7 +43,10 @@ SELECT p.id, p.name, c.name AS category, b.name AS brand, p.price, p.stock
 FROM products p
 JOIN categories c ON c.id = p.category_id
 JOIN brands b ON b.id = p.brand_id
-ORDER BY p.id;
+ORDER BY p.id;git status
+git add .
+git commit -m "Описание изменений"
+git push
 
 7. Покажи статистику по категориям:
 
