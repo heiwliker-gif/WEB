@@ -26,7 +26,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: codespaces-local-only
     volumes:
-      - techshop-postgres:/var/lib/postgresql/data
+      - techshop-postgres:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d techshop']
       interval: 3s
